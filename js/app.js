@@ -376,7 +376,7 @@
     return null;
   }
 
-  var built = false, gl3 = false, config, picture;
+  var built = false, gl3 = false, config, picture, loader;
   var view = { cables: [], leds: {}, packets: [] }, lastDraw = 0, routeIdx = -1, wanIdx = -1;
 
   function buildRack() {
@@ -402,7 +402,11 @@
       }),
       cables: cables.map(function (c) { return { d: c.d, color: c.extra.stroke ? '#2a333d' : c.color, width: c.width, start: !!c.extra.start, noEnd: !!c.extra.noEnd }; }),
       leds: leds, entryX: ports.entry.x,
-      onFail: function () { gl3 = false; picture.hidden = false; } // too slow on this computer
+      onFail: function () { // too slow on this computer: the picture instead
+        gl3 = false; picture.hidden = false;
+        scene.classList.remove('is-loading');
+        if (loader) { loader.remove(); loader = null; }
+      }
     };
     picture = document.createElement('img');
     picture.className = 'rack-img';
@@ -426,7 +430,15 @@
     if (!built || gl3 || !wide.matches || !window.RACK3D || startScene.tried) return;
     startScene.tried = true;
     gl3 = RACK3D.init(scene, config);
-    if (gl3) { picture.hidden = true; lastY = -1; }
+    if (!gl3) return;
+    picture.hidden = true; lastY = -1;
+    // while the fronts are turned into textures: a spinner, then the room fades in at once
+    loader = document.createElement('div');
+    loader.className = 'rack-loader';
+    loader.setAttribute('aria-hidden', 'true');
+    loader.innerHTML = '<span class="spinner"></span><span class="rack-loader-text">Mise sous tension de la baie… 0 %</span>';
+    scene.appendChild(loader);
+    scene.classList.add('is-loading');
   }
 
   // Every rack of the row has its own life: a storage rack, a half-empty one,
@@ -557,9 +569,10 @@
     view.explode = explode;
     // profile: the console drawer slides out, its screen lifts, the profile gets typed
     var p5 = sectionProgress(sections[5]);
-    view.drawer = still ? 0 : smooth(.02, .3, p5) * (1 - smooth(.97, 1, p5));
-    view.lid = still ? 0 : smooth(.25, .45, p5) * (1 - smooth(.97, 1, p5));
-    view.screenText = SCREEN.slice(0, Math.round(SCREEN.length * smooth(.42, .85, p5)));
+    // ...and everything folds back before the section ends: screen first, then the drawer
+    view.drawer = still ? 0 : smooth(.02, .3, p5) * (1 - smooth(.84, .98, p5));
+    view.lid = still ? 0 : smooth(.25, .42, p5) * (1 - smooth(.72, .84, p5));
+    view.screenText = SCREEN.slice(0, Math.round(SCREEN.length * smooth(.4, .68, p5)));
 
     // cables of each section plug in as it arrives; their LEDs light up when they click in
     view.leds = {};
@@ -589,10 +602,19 @@
       if (w < .5) {
         var p2 = RACK3D.along(wanIdx, w * 2);
         view.packets.push({ x: p2.x, y: p2.y, color: [1, .9, .55] });
-      } else view.packets.push({ x: ports.entry.x, y: -(w - .5) * 2 * RACK3D.trayHeight(), z: RACK3D.depth() * .2, color: [1, .9, .55] });
+      } else view.packets.push({ x: ports.entry.x, y: -(12 + (w - .5) * 2 * (RACK3D.trayHeight() - 12)), z: RACK3D.trayDepth(), color: [1, .9, .55] });
     }
     RACK3D.frame(view);
     lastDraw = now;
+    if (loader) {
+      var k = RACK3D.progress();
+      loader.lastChild.textContent = 'Mise sous tension de la baie… ' + Math.round(k * 100) + ' %';
+      if (k >= 1) { // everything is on the GPU: show the room, drop the loader
+        scene.classList.remove('is-loading');
+        setTimeout(loader.remove.bind(loader), 600);
+        loader = null;
+      }
+    }
   }
 
   // ---------- text reveals and counters ----------

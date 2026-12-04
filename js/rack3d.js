@@ -54,7 +54,7 @@
   // one surface shader: textured fronts, procedural floor / metal, lit, with distance haze
   var FS = '#version 300 es\nprecision highp float;\n' +
     'in vec3 vWorld, vNor; in vec2 vUV; uniform sampler2D uTex; uniform int uMode; uniform vec3 uColor, uEye, uCenter;\n' +
-    'uniform float uAlphaCut, uFloorZ, uTile; uniform int uOneSided; out vec4 o;\n' +
+    'uniform float uAlphaCut, uFloorZ, uTile, uAlpha; uniform int uOneSided; out vec4 o;\n' +
     'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
     'void main(){\n' +
     '  vec3 N = normalize(vNor); vec3 V = normalize(uEye - vWorld); if (dot(N, V) < 0.) N = -N;\n' +
@@ -73,7 +73,7 @@
     '  vec3 col = base.rgb * (amb + diff * .55);\n' +
     '  if (uMode == 1) col = base.rgb * (.82 + .3 * max(dot(N, normalize(uEye - uCenter)), 0.));\n' + // fronts keep their own drawn shading
     '  float dist = length(vWorld.xz - uCenter.xz); col = mix(col, vec3(.043, .059, .078), smoothstep(1500., 5200., dist));\n' +
-    '  o = vec4(col, uMode == 1 ? base.a : 1.);\n' +
+    '  o = vec4(col, (uMode == 1 ? base.a : 1.) * uAlpha);\n' +
     '}';
   // cables: ribbons with a round-tube shading, cut at their plugging progress
   var CABLE_VS = '#version 300 es\nlayout(location=0) in vec3 aPos; layout(location=1) in vec2 aSide; uniform mat4 uVP; out vec2 vSide;\n' +
@@ -154,9 +154,10 @@
   }
   // An SVG string becomes a texture: rasterised once in an offscreen canvas.
   // Rasterised one at a time (each is a long task): the page never freezes while loading.
-  var queue = [];
+  var queue = [], total = 0, loaded = 0;
   function svgTexture(svg, width) {
     var t = emptyTex();
+    total++;
     queue.push(function (next) {
       var height = Math.round(width * cfg.H / cfg.VW), img = new Image();
       img.onload = function () {
@@ -165,9 +166,10 @@
           c.getContext('2d').drawImage(img, 0, 0, width, height);
           upload(t, c);
         }
+        loaded++;
         setTimeout(next, 30);
       };
-      img.onerror = function () { setTimeout(next, 30); };
+      img.onerror = function () { loaded++; dirty = true; setTimeout(next, 30); };
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     });
     return t;
@@ -274,21 +276,22 @@
     // the room: floor, cable tray over the row, WAN riser
     var fl = []; quad(fl, [-4200, -HH - 1, 3600], [9000, 0, 0], [0, 0, -7600], [0, 1, 0], [0, 0, 1, 1]);
     geo.floor = mesh(fl, 8, [3, 3, 2]);
-    var tr = [], ty = 200, tz = D * .2;
+    var tr = [], ty = 200, tz = -D * .32; // over the back of the row: cables leave the cabinets from the rear
     box(tr, -4200, ty, tz - 130, 4800, ty + 10, tz + 130);
     box(tr, -4200, ty + 10, tz - 130, 4800, ty + 70, tz - 120);
     box(tr, -4200, ty + 10, tz + 120, 4800, ty + 70, tz + 130);
     geo.tray = mesh(tr, 8, [3, 3, 2]);
     var duct = []; box(duct, -4200, ty + 10, tz - 40, 4800, ty + 46, tz + 40);
     geo.duct = mesh(duct, 8, [3, 3, 2]);
-    var rs = []; box(rs, -5, 0, -5, 5, 1, 5);
-    geo.riser = mesh(rs, 8, [3, 3, 2]);
+    var ub = []; box(ub, 0, 0, 0, 1, 1, 1); quad(ub, [0, 0, 1], [1, 0, 0], [0, 0, -1], [0, -1, 0], [0, 0, 1, 1]);
+    geo.unit = mesh(ub, 8, [3, 3, 2]);
     geo.trayY = ty; geo.trayZ = tz;
+    geo.racks = [0].concat(cfg.neighbours.map(function (n) { return n.k * (cfg.VW + 4); }));
 
     // console drawer parts (positioned each frame)
     var deckW = cfg.VW * .78, deckD = D * .45;
     var dk = []; quad(dk, [-deckW / 2, 0, 0], [deckW, 0, 0], [0, 0, -deckD], [0, 1, 0], [0, 1, 1, 0]);
-    geo.deck = mesh(dk, 8, [3, 3, 2]); geo.deckD = deckD;
+    geo.deck = mesh(dk, 8, [3, 3, 2]); geo.deckD = deckD; geo.deckW = deckW;
     var ld = []; quad(ld, [-deckW / 2, 0, 0], [deckW, 0, 0], [0, deckW * .62, 0], [0, 0, 1], [0, 1, 1, 0]);
     geo.lid = mesh(ld, 8, [3, 3, 2]);
 
@@ -346,7 +349,7 @@
     gl.uniformMatrix4fv(p.u('uVP'), false, vp);
     gl.uniform3fv(p.u('uEye'), eye); gl.uniform3fv(p.u('uCenter'), center);
     gl.uniform1f(p.u('uFloorZ'), D / 2 + 20); gl.uniform1f(p.u('uTile'), cfg.VW + 4);
-    gl.uniform1i(p.u('uTex'), 0); gl.uniform1i(p.u('uOneSided'), 0);
+    gl.uniform1i(p.u('uTex'), 0); gl.uniform1i(p.u('uOneSided'), 0); gl.uniform1f(p.u('uAlpha'), 1);
     return p;
   }
   function draw(p, m, model, mode, color, texture, alphaCut) {
@@ -373,6 +376,11 @@
     labels.forEach(function (el) { if (el) el.hidden = true; });
     if (cfg.onFail) cfg.onFail();
     return false;
+  }
+
+  // an axis-aligned block of painted metal (glands, risers, slides)
+  function solid(p, x0, y0, z0, x1, y1, z1, color) {
+    draw(p, geo.unit, [x1 - x0, 0, 0, 0, 0, y1 - y0, 0, 0, 0, 0, z1 - z0, 0, x0, y0, z0, 1], 3, color);
   }
 
   var screenText = null;
@@ -412,7 +420,7 @@
     // device layers (exploded view, console drawer)
     var dz = cfg.VW * .55;
     geo.layers.forEach(function (l, i) {
-      var z = s.explode * l.depth * dz + (l.kvm ? s.drawer * (geo.deckD + 24) : 0); // the whole tray leaves the rack: the screen lifts in front of it, not through the servers
+      var z = s.explode * l.depth * dz + (l.kvm ? s.drawer * (geo.deckD + 80) : 0); // the whole tray leaves the rack: the lifted screen (leaning back) stays in front of the servers
       if (l.body) draw(p, l.body, translate(0, 0, D / 2 + z), 3, [.2, .23, .27]);
       draw(p, l.mesh, translate(0, 0, z), 1, null, tex.devices, .5);
       var el = labels[i];
@@ -426,7 +434,12 @@
         var front = D / 2 + z, deckY = l.y, cx = 240;
         if (s.drawer > .01) {
           draw(p, geo.deck, translate(cx, deckY, front), 1, null, tex.keys, .5);
-          var lidM = mul(translate(cx, deckY + 1, front - geo.deckD), rotX(90 - s.lid * 98)); // folded on the keys, then lifted
+          // telescopic slides, from inside the cabinet to the back of the tray
+          [-1, 1].forEach(function (side) {
+            var rx = cx + side * (geo.deckW / 2 + 4);
+            solid(p, rx - 3, deckY - 5, D / 2 - 300, rx + 3, deckY + 1, front - 4, [.55, .6, .66]);
+          });
+          var lidM = mul(translate(cx, deckY + 1, front - geo.deckD), rotX(90 - s.lid * 96)); // folded on the keys, then lifted
           if (s.screenText !== screenText) {
             screenText = s.screenText;
             drawScreen(tex.screen.canvas.getContext('2d'), tex.screen.canvas.width, tex.screen.canvas.height, screenText);
@@ -439,11 +452,17 @@
       }
     });
 
-    // riser of the WAN fibre, from the roof to the tray
-    if (s.riser > 0) {
-      var rh = (geo.trayY) * s.riser;
-      draw(p, geo.riser, mul(translate(cfg.entryX, 0, geo.trayZ), [1, 0, 0, 0, 0, rh, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), 3, [.89, .7, .25]);
-    }
+    // roof: every cabinet has its brush gland, and its fibre rises from it into
+    // the yellow trunk of the tray; ours rises once the WAN is plugged
+    var top = geo.trayY + 28, tz = geo.trayZ;
+    geo.racks.forEach(function (dx, k) {
+      var x = cfg.entryX + dx, t = k === 0 ? s.riser : 1;
+      solid(p, x - 46, 0, tz - 24, x + 46, 3, tz + 24, [.05, .06, .07]);      // gland plate
+      solid(p, x - 38, 3, tz - 12, x + 38, 4.5, tz + 12, [.13, .14, .16]);    // brush
+      if (t <= 0) return;
+      solid(p, x - 10, 3, tz - 10, x + 10, 12, tz + 10, [.6, .46, .14]);      // collar
+      solid(p, x - 6, 12, tz - 6, x + 6, 12 + (top - 12) * t, tz + 6, [.89, .7, .25]);
+    });
 
     // cables
     var cp = progs.cable; gl.useProgram(cp.id);
@@ -479,7 +498,11 @@
     // perforations are blended, not cut: from afar they average out to a see-through mesh
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     cfg.neighbours.forEach(function (n) { draw(p, geo.door, translate(cfg.X0 - 6 + n.k * (cfg.VW + 4), 0, DOOR_Z), 1, null, tex.door, .02); });
-    if (s.doorOpacity > .5) draw(p, geo.door, doorM, 1, null, tex.door, .02);
+    if (s.doorOpacity > .01) { // fades away (hiding it at once made it jump)
+      gl.uniform1f(p.u('uAlpha'), s.doorOpacity);
+      draw(p, geo.door, doorM, 1, null, tex.door, .02);
+      gl.uniform1f(p.u('uAlpha'), 1);
+    }
     gl.depthMask(true); gl.disable(gl.BLEND);
 
     // glows: plugged LEDs, packets
@@ -579,7 +602,9 @@
     along: along,
     pick: pick,
     depth: function () { return D; },
-    trayHeight: function () { return geo.trayY; },
+    trayHeight: function () { return geo.trayY + 28; },
+    trayDepth: function () { return geo.trayZ; },
+    progress: function () { return total ? loaded / total : 1; }, // textures ready (0..1)
     dirty: function () { return dirty; }
   };
 })();

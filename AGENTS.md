@@ -114,12 +114,12 @@ La vue classique force un thème clair.
   - Projets : les **10 serveurs** (un par projet, `srv-01` à `srv-10`) et le NAS rejoignent le switch par le passe-câbles de droite ;
   - Formation : alimentation, onduleur → PDU → machines ;
   - Contact : fibre WAN qui monte par l'entrée de câbles vers le chemin de câbles, des paquets partent en continu.
-- **Baie propre** (`route`, `ductsSVG`) : les câbles suivent des trajets droits à coins arrondis, passent dans les guide-câbles horizontaux (U4, U6) et dans les **goulottes à doigts** de chaque côté (dessinées devant les câbles, derrière la porte) ; aucun câble ne traverse le cadre. Les câbles sont des rubans en vrai 3D échantillonnés sur les tracés SVG ; une prise est dessinée aux deux bouts (`start`). La fibre WAN entre dans le passe-câbles à brosse (U1) et ressort du toit jusqu'au chemin de câbles.
-- **Doit marcher sur tous les PC** (à préserver) : pas de WebGL2 ou rendu logiciel sans GPU (`failIfMajorPerformanceCaveat`) → image plate de la baie câblée ; résolution adaptative (densité de pixels ≤ 1,5, baissée si les images arrivent à moins de ~22 i/s, puis repli sur l'image) ; au repos, seules les LED clignotent, redessinées 4 fois par seconde ; pas de `backdrop-filter` au-dessus de la scène.
-- **Profondeur** : un vrai tampon de profondeur ; la façade, les câbles (+5), les goulottes (+9) et la porte (+14) sont séparés en z, jamais coplanaires. La porte perforée est mélangée (alpha), pas découpée.
+- **Baie propre** (`route`, `ductsSVG`) : les câbles suivent des trajets droits à coins arrondis, passent dans les guide-câbles horizontaux (U4, U6) et dans les **goulottes à doigts** de chaque côté (dessinées devant les câbles, derrière la porte) ; aucun câble ne traverse le cadre. Les câbles sont des rubans en vrai 3D échantillonnés sur les tracés SVG ; une prise est dessinée aux deux bouts (`start`). La fibre WAN entre dans le passe-câbles à brosse (U1) et ressort par l'arrière du toit (presse-étoupe à brosse, collerette) jusqu'à la goulotte jaune du chemin de câbles, posé au-dessus de l'arrière de la rangée ; chaque baie voisine a la même remontée.
+- **Doit marcher sur tous les PC** (à préserver) : pas de WebGL2 ou rendu logiciel sans GPU (`failIfMajorPerformanceCaveat`) → image plate de la baie câblée ; résolution adaptative (densité de pixels ≤ 1,5, baissée si les images arrivent à moins de ~22 i/s, puis repli sur l'image) ; au repos, seules les LED clignotent, redessinées 4 fois par seconde ; un seul `backdrop-filter`, limité à la pilule de l'en-tête (petite zone). Pendant la préparation des textures, un **loader** (spinner + pourcentage, `.rack-loader`) remplace la scène, qui apparaît en fondu une fois tout chargé ; le CV reste lisible pendant ce temps.
+- **Profondeur** : un vrai tampon de profondeur ; la façade, les câbles (+5), les goulottes (+9) et la porte (+14) sont séparés en z, jamais coplanaires. La porte perforée est mélangée (alpha), pas découpée, et s'efface en fondu.
 - **Caméra** (`CAM`) : une position par section (`x` sur l'écran, hauteur visée `fy`, zoom `s`, angles), interpolée en fin de section, plus une légère parallaxe à la souris.
 - **Accueil épinglé** (`.hero-pin`, 300vh) : la porte perforée s'ouvre, puis **vue éclatée** des couches avec leurs étiquettes et la légende « Chaque U compte. », puis la baie se remonte et la visite commence. La porte s'efface ensuite.
-- **Tiroir console** (Profil) : le tiroir KVM sort entièrement de la baie (l'écran se relève devant, jamais à travers les serveurs), le profil s'y tape au fil du scroll.
+- **Tiroir console** (Profil) : le tiroir KVM sort entièrement de la baie sur ses glissières (l'écran se relève devant, jamais à travers les serveurs), le profil s'y tape au fil du scroll, puis l'écran se rabat et le tiroir rentre avant la fin de la section.
 - **Allée** : sol technique (dalles perforées de l'allée froide), chemin de câbles, et cinq **baies voisines qui ont chacune leur configuration** (`NEIGHBOURS` : stockage, à moitié vide, un seul serveur, calcul, réseau). Leurs LED sont fixes, certaines éteintes. Portes perforées : on voit le matériel au travers.
 - **Accessibilité** : la scène est `aria-hidden` ; un clic sur un équipement mène à sa section (lancer de rayon sur la façade, `sectionOfU` ; souris seulement, la nav suffit au clavier).
 
@@ -136,7 +136,7 @@ Police système sans-serif ; grand titre d'accroche en graisse 800 avec un mot e
 
 ### Responsive
 
-Mobile-first, aucun scroll horizontal. < 1100 px : la baie est une image fixe en haut de page, entièrement câblée, sans WebGL (plus léger) ; le CV défile dessous. ≥ 1100 px : allée en WebGL plein écran derrière le CV (colonne de 600 px à gauche, assombrie pour la lisibilité), en-tête flottant en pilule.
+Mobile-first, aucun scroll horizontal. < 1100 px : la baie est une image fixe en haut de page, entièrement câblée, sans WebGL (plus léger) ; le CV défile dessous. ≥ 1100 px : allée en WebGL plein écran derrière le CV (colonne de 600 px à gauche, assombrie pour la lisibilité), en-tête flottant en pilule de verre dépoli, façon iOS (une ligne, centrée).
 
 ## Validation avant livraison
 

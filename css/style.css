@@ -87,6 +87,21 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
   background: rgba(11, 15, 20, .96);
   border-bottom: 1px solid var(--line);
 }
+/* with JS: a floating glass capsule, detached from the edges (iOS style) */
+.js .site-header {
+  top: 8px; margin: 8px 8px 0; border: 1px solid rgba(255, 255, 255, .1); border-radius: 22px;
+  background: rgba(17, 23, 30, .92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 12px 36px -8px rgba(0, 0, 0, .7);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  /* a small blurred area only: cheap, unlike a blur over the whole scene */
+  .js .site-header { background: rgba(20, 27, 35, .58); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
+}
+.js .nav-list a { border-radius: 14px; }
+.js .nav-list a:hover { background: rgba(255, 255, 255, .06); }
+.js .nav-list a[aria-current="true"] { background: rgba(255, 255, 255, .11); border-color: rgba(255, 255, 255, .08); }
+.js .tool-btn { border-radius: 14px; background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .1); }
+.js .scroll-progress { margin: 0 22px; border-radius: 2px; overflow: hidden; }
 .header-inner {
   max-width: 1440px; margin: 0 auto; padding: 8px 16px 6px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
@@ -111,7 +126,7 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
   animation: blink 2.4s steps(1) infinite;
 }
 @keyframes blink { 50% { opacity: .25; } }
-.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
 .brand-name { font-weight: 700; }
 .brand-sub { font: .8125rem var(--mono); color: var(--ink-muted); }
 
@@ -300,6 +315,20 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 .rack-canvas, .rack-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .rack-img { object-fit: contain; }
 .rack-canvas[hidden], .rack-img[hidden] { display: none; }
+.rack-canvas { transition: opacity .6s; }
+.rack-scene.is-loading .rack-canvas { opacity: 0; }
+/* loader: shown while the 3D room is being prepared (the CV is readable meanwhile) */
+.rack-loader {
+  position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  font: .875rem var(--mono); color: var(--ink-muted); opacity: 0; transition: opacity .4s;
+}
+.rack-scene.is-loading .rack-loader { opacity: 1; }
+.spinner {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, .12); border-top-color: var(--accent); animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 .ulabel {
   position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none;
   padding: 5px 12px 5px 14px; border-radius: 8px; font: 600 .875rem/1.3 var(--mono); color: var(--ink);
@@ -325,7 +354,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   .footer-inner { grid-template-columns: 1fr auto; align-items: center; }
   .footer-meta { grid-column: 1 / -1; }
 }
-@media (min-width: 900px) and (max-width: 1199px) { .brand-text { display: none; } }
+@media (min-width: 900px) and (max-width: 1499px) { .brand-text { display: none; } }
 @media (min-width: 1360px) {
   .tool-text { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 }
@@ -345,6 +374,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
     display: block; position: fixed; z-index: 0; left: 0; right: 0; bottom: 0; top: 0;
   }
   .js .rack-scene { position: absolute; inset: 0; }
+  .js .rack-loader { left: 600px; } /* centred in the room, right of the CV */
   .js .rack-img { top: 14vh; height: 78vh; object-position: 80% 50%; } /* no 3D: the rack stands right of the CV */
   /* keep the text column readable over the room */
   .js .rack-col::after {
@@ -368,17 +398,10 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   .patch-grid, .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .servers { grid-template-columns: minmax(0, 1fr); }
 
-  /* the console bar floats as a pill over the room */
-  .js .site-header {
-    top: 10px; margin: 10px auto 0; max-width: 1240px; border: 1px solid var(--line); border-radius: 14px;
-    background: rgba(13, 18, 24, .94); box-shadow: 0 10px 40px -10px rgba(0, 0, 0, .8);
-  }
-  .js .scroll-progress { margin: 0 14px; }
-  /* the page fades out under the floating bar */
-  .js body::after {
-    content: ""; position: fixed; z-index: 30; left: 0; right: 0; top: 0; height: 118px; pointer-events: none;
-    background: linear-gradient(rgba(11, 15, 20, .98) 72%, rgba(11, 15, 20, 0));
-  }
+  /* one row, as wide as its content, centred over the room */
+  .js .site-header { top: 14px; width: fit-content; max-width: calc(100% - 32px); margin: 14px auto 0; }
+  .js .header-inner { flex-wrap: nowrap; padding: 6px 8px 4px; gap: 10px; }
+  .js .site-nav { margin-left: 8px; }
 }
 
 /* ---------- JS layer ---------- */
@@ -438,7 +461,11 @@ html.classic {
 .classic .boot-state { display: none; }
 .classic .bootlog li { grid-template-columns: 1fr; }
 .classic .bootlog li > p:last-child { grid-column: 1; }
-.classic .site-header { background: #fff; border-bottom: 1px solid var(--line); backdrop-filter: none; }
+.classic .site-header {
+  top: 0; width: auto; max-width: none; margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  background: #fff; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.classic .tool-btn { border-radius: var(--radius); background: var(--panel); border-color: var(--line); }
 .classic .site-footer { background: var(--bg-2); }
 .classic .tool-btn[aria-pressed="true"] { color: #fff; }
 .classic .reveal { opacity: 1 !important; transform: none !important; }
