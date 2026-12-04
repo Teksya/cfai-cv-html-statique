@@ -24,171 +24,243 @@
   function smooth(a, b, v) { var t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
   // ======================================================================
-  // The rack, drawn in SVG on the front face of a CSS 3D box.
-  // Units: a 19-inch rack is 480 wide; 1U = 44; 18U plus top and bottom.
+  // The rack: a 42U, 600 mm cabinet, drawn in SVG, shown in CSS 3D.
+  // Units: the 19-inch mounting area is 480 wide (x 0..480, rails included);
+  // the cabinet frame adds 40 on each side (x -40..520). 1U = 44.
   // ======================================================================
-  var W = 480, U = 44, TOP = 20, NU = 18, H = TOP * 2 + NU * U;
+  var W = 480, X0 = -40, VW = 560, U = 44, TOP = 40, NU = 42, BOT = 60, H = TOP + NU * U + BOT;
   var SVGNS = 'http://www.w3.org/2000/svg';
   function uy(u) { return TOP + (u - 1) * U; }
 
   var ports = {};   // named connection points, filled while drawing the devices
   var leds = {};    // LEDs that light up when their cable is plugged
 
+  // Brushed-metal grain, made once in a small canvas: no image to download.
+  function brushedNoise() {
+    var c = document.createElement('canvas');
+    c.width = 160; c.height = 48;
+    var g = c.getContext('2d'), img = g.createImageData(160, 48), d = img.data;
+    for (var y = 0; y < 48; y++) {
+      var row = Math.random() * 60 - 30;
+      for (var x = 0; x < 160; x++) {
+        var v = 128 + row + (Math.random() * 46 - 23), i = (y * 160 + x) * 4;
+        d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c.toDataURL('image/png');
+  }
+  var NOISE = brushedNoise();
+  root.style.setProperty('--grain', 'url(' + NOISE + ')');
+
+  // Neighbour racks reuse the device drawings with plain, always-on LEDs
+  // (a few left dark), from a fixed pseudo-random sequence: same picture every visit.
+  var liveMode = false, seed = 7;
+  function rand() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
   function led(id, x, y, color, cls) {
+    if (liveMode) return rand() < .78 ? liveLed(x, y, color, cls) : '<circle cx="' + x + '" cy="' + y + '" r="2" fill="#1e2832"/>';
     leds[id] = { color: color };
-    return '<circle class="led-dot ' + (cls || '') + '" data-led="' + id + '" cx="' + x + '" cy="' + y + '" r="2.2" fill="#24303b"/>';
+    return '<circle class="led-dot ' + (cls || '') + '" data-led="' + id + '" cx="' + x + '" cy="' + y + '" r="2" fill="#1e2832"/>';
   }
   function liveLed(x, y, color, cls) { // always on
-    return '<circle class="' + (cls || '') + '" cx="' + x + '" cy="' + y + '" r="2.2" fill="' + color + '" filter="url(#fGlow)"/>';
+    return '<circle class="' + (cls || '') + '" cx="' + x + '" cy="' + y + '" r="2" fill="' + color + '" filter="url(#fGlow)"/>';
+  }
+  function screw(x, y) {
+    return '<circle cx="' + x + '" cy="' + y + '" r="3.4" fill="url(#gScrew)" stroke="#0b0f13" stroke-width=".6"/>' +
+      '<path d="M' + (x - 1.8) + ' ' + y + 'h3.6M' + x + ' ' + (y - 1.8) + 'v3.6" stroke="#20272f" stroke-width=".9"/>';
   }
   function rj45(name, x, y) {
-    ports[name] = { x: x + 5.5, y: y + 4.5 };
-    return '<g><rect x="' + x + '" y="' + y + '" width="11" height="9" rx="1" fill="#04070a" stroke="#3a4552" stroke-width=".7"/>' +
-      '<rect x="' + (x + 3.5) + '" y="' + (y + 6.5) + '" width="4" height="2.5" fill="#1a222b"/></g>';
+    if (name) ports[name] = { x: x + 5.5, y: y + 4.5 };
+    return '<rect x="' + (x - .8) + '" y="' + (y - .8) + '" width="12.6" height="10.6" rx="1.2" fill="#3b4652"/>' +
+      '<rect x="' + x + '" y="' + y + '" width="11" height="9" rx="1" fill="#020406"/>' +
+      '<rect x="' + (x + 3.5) + '" y="' + (y + 6.3) + '" width="4" height="2.7" fill="#2a333d"/>' +
+      '<path d="M' + (x + 1.5) + ' ' + (y + 1.5) + 'h8" stroke="#c8a24a" stroke-width=".6" stroke-dasharray=".6 .8"/>';
   }
   function sfp(name, x, y) {
-    ports[name] = { x: x + 8, y: y + 4.5 };
-    return '<rect x="' + x + '" y="' + y + '" width="16" height="9" rx="1" fill="#05080b" stroke="#6b7785" stroke-width=".7"/>';
+    if (name) ports[name] = { x: x + 8, y: y + 4.5 };
+    return '<rect x="' + x + '" y="' + y + '" width="16" height="9" rx="1" fill="#05080b" stroke="#8b96a2" stroke-width=".8"/>';
   }
-  function face(u, n, target, fill) {
-    var y = uy(u), h = n * U - 2;
-    return '<g class="dev" data-target="' + target + '">' +
-      '<rect x="24" y="' + (y + 1) + '" width="432" height="' + h + '" rx="2" fill="' + (fill || 'url(#gFace)') + '" stroke="#06090c"/>' +
-      '<rect x="24" y="' + (y + 1) + '" width="432" height="2" fill="rgba(255,255,255,.08)"/>' +
-      '<circle cx="31" cy="' + (y + 11) + '" r="2.4" fill="#5b6774"/><circle cx="449" cy="' + (y + 11) + '" r="2.4" fill="#5b6774"/>' +
-      (n > 1 ? '<circle cx="31" cy="' + (y + h - 9) + '" r="2.4" fill="#5b6774"/><circle cx="449" cy="' + (y + h - 9) + '" r="2.4" fill="#5b6774"/>' : '');
+  // A device front: body, brushed grain, bevel, rack ears with captive screws.
+  function face(u, n, target, tone) {
+    var y = uy(u) + 1, h = n * U - 2;
+    var fill = tone === 'light' || tone === 'silver' ? 'url(#gLight)' : tone === 'black' ? 'url(#gBlack)' : 'url(#gFace)';
+    var s = '<g class="dev"' + (target ? ' data-target="' + target + '"' : '') + '>' +
+      '<rect x="24" y="' + y + '" width="432" height="' + h + '" rx="2.5" fill="' + fill + '"/>' +
+      '<rect x="24" y="' + y + '" width="432" height="' + h + '" rx="2.5" fill="url(#pBrush)" opacity=".34" style="mix-blend-mode:soft-light"/>' +
+      '<rect x="24" y="' + y + '" width="432" height="' + Math.min(h, 14) + '" rx="2.5" fill="url(#gSheen)"/>' +
+      '<rect x="24.5" y="' + (y + .5) + '" width="431" height="' + (h - 1) + '" rx="2.5" fill="none" stroke="rgba(255,255,255,.13)"/>' +
+      '<path d="M26 ' + (y + h - .5) + 'H454" stroke="rgba(0,0,0,.7)" stroke-width="1.5"/>' +
+      '<rect x="24" y="' + y + '" width="15" height="' + h + '" fill="rgba(0,0,0,.18)"/><rect x="441" y="' + y + '" width="15" height="' + h + '" fill="rgba(0,0,0,.18)"/>' +
+      screw(31.5, y + 11) + screw(448.5, y + 11);
+    if (n > 1) s += screw(31.5, y + h - 11) + screw(448.5, y + h - 11);
+    return s;
   }
-  function label(x, y, text, size) {
-    return '<text x="' + x + '" y="' + y + '" font-size="' + (size || 9) + '" fill="#a3b3c2">' + text + '</text>';
+  function label(x, y, text, size, color) {
+    return '<text x="' + x + '" y="' + y + '" font-size="' + (size || 8) + '" fill="' + (color || '#a3b3c2') + '" letter-spacing=".4">' + text + '</text>';
   }
-  function vents(x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="url(#pVent)"/>'; }
+  function asset(x, y, text) { // white asset tag
+    return '<rect x="' + x + '" y="' + (y - 7) + '" width="' + (text.length * 5.2 + 8) + '" height="10" rx="1" fill="#e9edf1"/>' +
+      '<text x="' + (x + 4) + '" y="' + (y + .5) + '" font-size="7" fill="#1b2128" font-weight="700">' + text + '</text>';
+  }
+  function hexVents(x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.5" fill="url(#pHex)"/>'; }
+  function handle(x, y, h) {
+    return '<rect x="' + x + '" y="' + y + '" width="7" height="' + h + '" rx="3" fill="url(#gHandle)" stroke="#0b0f13" stroke-width=".6"/>';
+  }
 
-  function buildFront() {
-    var s = '';
-    // frame and rails with U numbers
-    s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#0a0e13"/>';
-    s += '<rect x="0" y="0" width="24" height="' + H + '" fill="url(#gRail)"/><rect x="456" y="0" width="24" height="' + H + '" fill="url(#gRail)"/>';
-    s += '<rect x="0" y="0" width="' + W + '" height="' + TOP + '" fill="url(#gMetal)"/><rect x="0" y="' + (H - TOP) + '" width="' + W + '" height="' + TOP + '" fill="url(#gMetal)"/>';
-    for (var u = 1; u <= NU; u++) {
-      for (var k = 0; k < 3; k++) {
-        var hy = uy(u) + 7 + k * 14;
-        s += '<rect x="9" y="' + hy + '" width="6" height="6" fill="#06090c"/><rect x="465" y="' + hy + '" width="6" height="6" fill="#06090c"/>';
-      }
-      s += '<text x="2" y="' + (uy(u) + 25) + '" font-size="6" fill="#5b6774">' + u + '</text>';
-    }
-
-    // U1 — edge firewall
-    var y = uy(1);
-    s += face(1, 1, 'contact') + label(42, y + 26, 'fw-edge-01') + liveLed(130, y + 22, '#3fd27a', 'slow') + liveLed(140, y + 22, '#3fd27a') + led('wan', 150, y + 22, '#ffb547', 'act');
-    s += rj45('fw1', 300, y + 17) + rj45('fw2', 315, y + 17) + rj45('fw3', 330, y + 17) + rj45('fwWan', 352, y + 17) + sfp('fwSfp', 400, y + 17);
-    s += label(352, y + 13, 'WAN', 6) + '</g>';
-
-    // U2 — patch panel, 24 ports
-    y = uy(2);
-    s += face(2, 1, 'competences', 'url(#gMetal)') + label(34, y + 25, 'pp-01', 8);
+  // ---------- device catalogue ----------
+  function cableEntry(u) {
+    var y = uy(u) + 1, s = face(u, 1, '', 'black') + '<rect x="70" y="' + (y + 13) + '" width="340" height="16" rx="8" fill="#020305"/>';
+    for (var b = 0; b < 84; b++) s += '<path d="M' + (74 + b * 4) + ' ' + (y + 13) + 'v' + (6 + (b % 3)) + 'M' + (74 + b * 4) + ' ' + (y + 29) + 'v-' + (6 + ((b + 1) % 3)) + '" stroke="#262e37" stroke-width="1.4"/>';
+    ports.entry = { x: 240, y: y + 21 };
+    return s + '</g>';
+  }
+  function firewall(u) {
+    var y = uy(u) + 1;
+    return face(u, 1, 'contact') + label(46, y + 17, 'fw-edge-01', 8.5) + asset(46, y + 31, 'FW-01') +
+      '<rect x="128" y="' + (y + 10) + '" width="58" height="22" rx="2" fill="#071208" stroke="#0b0f13"/>' +
+      label(132, y + 20, 'WAN UP', 6.5, '#3fd27a') + label(132, y + 29, 'VPN 2', 6.5, '#3fd27a') +
+      liveLed(200, y + 14, '#3fd27a', 'slow') + liveLed(200, y + 27, '#3fd27a') + led('wan', 210, y + 14, '#ffb547', 'act') +
+      rj45('fw1', 292, y + 16) + rj45('fw2', 308, y + 16) + rj45('fw3', 324, y + 16) + rj45('fwWan', 350, y + 16) + sfp('fwSfp', 392, y + 16) +
+      label(350, y + 12, 'WAN', 5.5) + label(392, y + 12, 'SFP+', 5.5) + hexVents(418, y + 8, 18, 26) + '</g>';
+  }
+  function patchPanel(u, named) {
+    var y = uy(u) + 1, s = face(u, 1, named ? 'competences' : '', 'light') + label(44, y + 26, named ? 'pp-01' : 'pp-02', 7.5, '#38414b');
     for (var p = 1; p <= 24; p++) {
-      var px = 66 + (p - 1) * 15.5;
-      s += '<text x="' + (px + 3) + '" y="' + (y + 12) + '" font-size="5" fill="#7d8995">' + p + '</text>' + rj45('pp' + p, px, y + 17);
+      var px = 74 + (p - 1) * 15 + Math.floor((p - 1) / 6) * 3;
+      s += '<rect x="' + (px - 1) + '" y="' + (y + 6) + '" width="13" height="7" fill="#f4f6f8" stroke="#c4cbd2" stroke-width=".4"/>' +
+        '<text x="' + (px + 2.5) + '" y="' + (y + 11.6) + '" font-size="4.6" fill="#38414b">' + p + '</text>' + rj45(named ? 'pp' + p : '', px, y + 18);
     }
-    s += '</g>';
-
-    // U3, U5 — brush cable managers
-    [3, 5].forEach(function (u) {
-      var yy = uy(u);
-      s += face(u, 1, '', '#141a21') + '<rect x="60" y="' + (yy + 12) + '" width="360" height="20" rx="3" fill="#05070a"/>';
-      for (var b = 0; b < 60; b++) s += '<rect x="' + (61 + b * 6) + '" y="' + (yy + 12) + '" width="2" height="20" fill="#1a2028"/>';
-      s += '</g>';
-    });
-
-    // U4 — core switch, 24 ports in two rows, 4 SFP uplinks
-    y = uy(4);
-    s += face(4, 1, 'experiences') + label(36, y + 20, 'sw-core-01') + label(36, y + 32, '24 × GbE', 7) + liveLed(108, y + 16, '#3fd27a', 'slow') + liveLed(108, y + 28, '#3fd27a');
+    return s + '</g>';
+  }
+  function brush(u) {
+    var y = uy(u) + 1, s = face(u, 1, '', 'black');
+    for (var r = 0; r < 5; r++) s += '<path d="M' + (88 + r * 76) + ' ' + (y + 34) + 'v-14a12 12 0 0 1 24 0v14" fill="none" stroke="#2c353f" stroke-width="4"/>';
+    return s + '</g>';
+  }
+  function switchUnit(u, named) {
+    var y = uy(u) + 1, pre = named ? 'sw' : '';
+    var s = face(u, 1, named ? 'experiences' : '') + label(46, y + 15, named ? 'sw-core-01' : 'sw-access-01', 8) + label(46, y + 25, '24 × 1 GbE · 4 × SFP+', 5.5) +
+      liveLed(46, y + 33, '#3fd27a', 'slow') + liveLed(56, y + 33, '#3fd27a') + rj45('', 70, y + 28);
     for (var q = 1; q <= 24; q++) {
       var col = Math.floor((q - 1) / 2), top = q % 2 === 1;
-      var sx = 132 + col * 20, sy = top ? y + 9 : y + 26;
-      s += rj45('sw' + q, sx, sy) + led('sw' + q, sx + 5.5, top ? sy - 3 : sy + 13.5, '#3fd27a', 'act');
+      var sx = 128 + col * 19 + Math.floor(col / 6) * 4, sy = top ? y + 7 : y + 26;
+      s += rj45(named ? pre + q : '', sx, sy);
+      if (named) s += led(pre + q, sx + 5.5, top ? sy - 2.6 : sy + 13, '#3fd27a', 'act');
+      else s += liveLed(sx + 5.5, top ? sy - 2.6 : sy + 13, q % 5 ? '#3fd27a' : '#ffb547', q % 3 ? 'act' : '');
     }
-    s += sfp('sfp1', 384, y + 9) + sfp('sfp2', 404, y + 9) + sfp('sfp3', 384, y + 26) + sfp('sfp4', 404, y + 26) + led('sfp1', 392, y + 5, '#39c5cf', 'act');
-    s += '</g>';
-
-    // U6 — vented blank
-    s += face(6, 1, '', '#131920') + vents(40, uy(6) + 8, 400, 28) + '</g>';
-
-    // U7-8 — virtualisation node
-    y = uy(7);
-    s += face(7, 2, 'projets') + label(40, y + 20, 'pve-01') + '<circle cx="50" cy="' + (y + 52) + '" r="7" fill="#0b0f13" stroke="#3a4552"/>' + liveLed(50, y + 52, '#3fd27a');
-    for (var d = 0; d < 8; d++) {
-      var dx = 92 + d * 34;
-      s += '<rect x="' + dx + '" y="' + (y + 8) + '" width="30" height="70" rx="2" fill="#161d25" stroke="#06090c"/>' +
-        '<rect x="' + (dx + 4) + '" y="' + (y + 14) + '' + '" width="22" height="46" fill="url(#pVent)"/>' + led('pve' + d, dx + 15, y + 68, '#3fd27a', 'act');
+    s += sfp(named ? 'sfp1' : '', 386, y + 7) + sfp('', 406, y + 7) + sfp('', 386, y + 26) + sfp('', 406, y + 26);
+    if (named) s += led('sfp1', 394, y + 4.4, '#39c5cf', 'act');
+    return s + '</g>';
+  }
+  function blank(u, n, vented) {
+    var y = uy(u) + 1, s = face(u, n, '', 'black');
+    if (vented) s += hexVents(48, y + 6, 384, n * U - 14);
+    return s + '</g>';
+  }
+  function server(u, k, tone) { // one of the ten project servers (k > 100: a neighbour's)
+    var y = uy(u) + 1, id = 'srv' + k, name = k > 100 ? 'node-' + (k % 100) : 'srv-' + (k < 10 ? '0' : '') + k;
+    var s = face(u, 1, k > 100 ? '' : 'projets', tone) + handle(41, y + 6, 30) + handle(432, y + 6, 30) +
+      asset(54, y + 14, name) + label(54, y + 31, k > 100 ? 'COMPUTE' : 'NODE ' + k, 5.5, tone === 'silver' ? '#2b333c' : '#a3b3c2') +
+      '<circle cx="110" cy="' + (y + 21) + '" r="5" fill="#0d1218" stroke="#5b6774" stroke-width=".8"/>' + led(id + 'p', 110, y + 21, '#3fd27a', 'slow');
+    for (var b = 0; b < 4; b++) {
+      var bx = 128 + b * 52;
+      s += '<rect x="' + bx + '" y="' + (y + 5) + '" width="49" height="32" rx="1.5" fill="#12181f" stroke="#05080b"/>' +
+        '<rect x="' + (bx + 3) + '" y="' + (y + 8) + '" width="33" height="26" fill="url(#pHex)"/>' +
+        '<rect x="' + (bx + 39) + '" y="' + (y + 8) + '" width="6" height="26" rx="1" fill="#2b3540"/>' + led(id + '_' + b, bx + 42, y + 12, '#3fd27a', 'act');
     }
-    s += rj45('pveNic', 384, y + 34) + rj45('pveNic2', 400, y + 34) + '</g>';
-
-    // U9-10 — NAS
-    y = uy(9);
-    s += face(9, 2, 'projets') + label(40, y + 20, 'nas-01') + liveLed(50, y + 52, '#3fd27a');
-    for (var n = 0; n < 4; n++) {
-      var nx = 86 + n * 72;
-      s += '<rect x="' + nx + '" y="' + (y + 8) + '" width="68" height="70" rx="2" fill="#161d25" stroke="#06090c"/>' +
-        '<rect x="' + (nx + 6) + '" y="' + (y + 14) + '" width="56" height="40" fill="url(#pVent)"/>' + led('nas' + n, nx + 34, y + 66, '#39c5cf', 'act');
+    s += hexVents(340, y + 6, 40, 30) + rj45('nic' + k, 390, y + 16) + rj45('', 406, y + 16);
+    return s + '</g>';
+  }
+  function kvm(u) {
+    var y = uy(u) + 1;
+    return face(u, 1, 'profil') + label(46, y + 26, 'kvm-01', 8) + liveLed(110, y + 21, '#3fd27a', 'slow') +
+      '<rect x="170" y="' + (y + 15) + '" width="140" height="12" rx="6" fill="url(#gHandle)" stroke="#0b0f13"/>' + label(330, y + 25, 'PULL', 6) + '</g>';
+  }
+  function storage(u) {
+    var y = uy(u) + 1, s = face(u, 4, 'projets') + asset(46, y + 16, 'NAS-01') + label(46, y + 30, '12 × 3.5" · RAID', 5.5) + liveLed(46, y + 40, '#3fd27a', 'slow');
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 4; c++) {
+      var bx = 104 + c * 82, by = y + 6 + r * 56;
+      s += '<rect x="' + bx + '" y="' + by + '" width="78" height="52" rx="2" fill="#12181f" stroke="#05080b"/>' +
+        '<rect x="' + (bx + 4) + '" y="' + (by + 4) + '" width="54" height="44" fill="url(#pHex)"/>' +
+        '<rect x="' + (bx + 62) + '" y="' + (by + 4) + '" width="12" height="44" rx="2" fill="#2b3540"/>' + led('nas' + (r * 4 + c), bx + 68, by + 10, '#39c5cf', 'act');
     }
-    s += rj45('nasNic', 384, y + 34) + '</g>';
-
-    // U11 — 1U server
-    y = uy(11);
-    s += face(11, 1, 'projets') + label(40, y + 26, 'srv-mail') + liveLed(110, y + 22, '#3fd27a');
-    for (var m = 0; m < 4; m++) s += '<rect x="' + (140 + m * 54) + '" y="' + (y + 8) + '" width="50" height="28" rx="2" fill="#161d25" stroke="#06090c"/>' + led('mail' + m, 165 + m * 54, y + 31, '#3fd27a', 'act');
-    s += rj45('mailNic', 384, y + 17) + '</g>';
-
-    // U12 — KVM console drawer (its tray is a separate 3D element)
-    y = uy(12);
-    s += face(12, 1, 'profil', '#18202a') + label(40, y + 26, 'kvm-01') + '<rect x="190" y="' + (y + 16) + '" width="100" height="10" rx="5" fill="#2b3540"/>' + liveLed(120, y + 22, '#3fd27a', 'slow') + '</g>';
-
-    // U13-14 — vented blank
-    s += face(13, 2, '', '#131920') + vents(40, uy(13) + 10, 400, 64) + '</g>';
-
-    // U15-16 — UPS with its display
-    y = uy(15);
-    s += face(15, 2, 'formation', '#1a2129') + label(40, y + 20, 'ups-01') +
-      '<rect x="60" y="' + (y + 30) + '" width="130" height="44" rx="3" fill="#0c1a10" stroke="#06090c"/>' +
-      '<text class="ups-l1" x="70" y="' + (y + 48) + '" font-size="10" fill="#3fd27a">SECTEUR 230V</text>' +
-      '<text class="ups-l2" x="70" y="' + (y + 64) + '" font-size="10" fill="#3fd27a">BATT 0%</text>' +
-      '<circle cx="220" cy="' + (y + 52) + '" r="8" fill="#0b0f13" stroke="#3a4552"/>' + led('ups', 220, y + 52, '#3fd27a', 'slow') +
-      vents(260, y + 12, 180, 64) + rj45('upsOut', 230, y + 72) + '</g>';
-
-    // U17 — PDU, 8 outlets
-    y = uy(17);
-    s += face(17, 1, 'formation', '#141a21') + label(40, y + 26, 'pdu-01') + led('pdu', 100, y + 22, '#ff5a45', '');
+    ports.nasNic = { x: 438, y: y + 150 };
+    return s + '</g>';
+  }
+  function ups(u) {
+    var y = uy(u) + 1;
+    return face(u, 3, 'formation') + asset(46, y + 16, 'UPS-01') + label(46, y + 30, '3000 VA · ONLINE', 5.5) +
+      '<rect x="70" y="' + (y + 44) + '" width="150" height="56" rx="3" fill="#0a170d" stroke="#05080b"/>' +
+      '<text class="ups-l1" x="80" y="' + (y + 66) + '" font-size="11" fill="#3fd27a">SECTEUR 230V</text>' +
+      '<text class="ups-l2" x="80" y="' + (y + 86) + '" font-size="11" fill="#3fd27a">BATT 0%</text>' +
+      '<circle cx="250" cy="' + (y + 72) + '" r="10" fill="#0d1218" stroke="#5b6774"/>' + led('ups', 250, y + 72, '#3fd27a', 'slow') +
+      hexVents(286, y + 8, 150, 112) + rj45('upsOut', 250, y + 100) + '</g>';
+  }
+  function pdu(u) {
+    var y = uy(u) + 1, s = face(u, 1, 'formation', 'black') + label(46, y + 26, 'pdu-01', 7.5) + led('pdu', 100, y + 21, '#ff5a45', '');
     for (var o = 0; o < 8; o++) {
-      var ox = 130 + o * 38;
-      ports['pdu' + o] = { x: ox + 12, y: y + 22 };
-      s += '<rect x="' + ox + '" y="' + (y + 12) + '" width="24" height="20" rx="3" fill="#06090c" stroke="#3a4552" stroke-width=".7"/>' +
-        '<rect x="' + (ox + 6) + '" y="' + (y + 19) + '" width="3" height="6" fill="#1a222b"/><rect x="' + (ox + 15) + '" y="' + (y + 19) + '" width="3" height="6" fill="#1a222b"/>';
+      var ox = 128 + o * 38;
+      ports['pdu' + o] = { x: ox + 12, y: y + 21 };
+      s += '<path d="M' + (ox + 3) + ' ' + (y + 11) + 'h18l3 4v12l-3 3h-18l-3-3v-12z" fill="#040608" stroke="#4b5866" stroke-width=".8"/>' +
+        '<rect x="' + (ox + 6) + '" y="' + (y + 18) + '" width="2.5" height="6" fill="#2b3540"/><rect x="' + (ox + 15.5) + '" y="' + (y + 18) + '" width="2.5" height="6" fill="#2b3540"/>';
     }
-    s += '</g>';
+    return s + '</g>';
+  }
 
-    // U18 — vented blank
-    s += face(18, 1, '', '#131920') + vents(40, uy(18) + 8, 400, 28) + '</g>';
+  // The whole front, cut into a frame and horizontal layers (see LAYERS).
+  function buildFront() {
+    var frame = '', layers = {};
+    // cabinet frame: side uprights, top and plinth, then the mounting rails
+    frame += '<rect x="' + X0 + '" y="0" width="' + VW + '" height="' + H + '" fill="#06080b"/>';
+    frame += '<rect x="-40" y="0" width="34" height="' + H + '" fill="url(#gPost)"/><rect x="486" y="0" width="34" height="' + H + '" fill="url(#gPost)"/>';
+    frame += '<rect x="-40" y="0" width="' + VW + '" height="' + TOP + '" fill="url(#gMetal)"/>';
+    frame += '<rect x="-40" y="' + (H - BOT) + '" width="' + VW + '" height="' + BOT + '" fill="url(#gBlack)"/>' + hexVents(40, H - BOT + 14, 400, 30);
+    frame += '<rect x="0" y="' + TOP + '" width="22" height="' + (NU * U) + '" fill="url(#gRail)"/><rect x="458" y="' + TOP + '" width="22" height="' + (NU * U) + '" fill="url(#gRail)"/>';
+    for (var u = 1; u <= NU; u++) {
+      for (var k = 0; k < 3; k++) {
+        var hy = uy(u) + 8 + k * 13;
+        frame += '<rect x="8" y="' + hy + '" width="6" height="6" fill="#020305"/><rect x="466" y="' + hy + '" width="6" height="6" fill="#020305"/>';
+      }
+      frame += '<text x="-1" y="' + (uy(u) + 26) + '" font-size="6" fill="#55606b" text-anchor="end">' + u + '</text>';
+    }
+    layers.top = cableEntry(1) + firewall(2);
+    layers.net = patchPanel(3, true) + brush(4) + switchUnit(5, true) + brush(6) + patchPanel(7, false) + switchUnit(8, false);
+    layers.b9 = blank(9, 1, true);
+    layers.srv = '';
+    for (var s = 1; s <= 10; s++) layers.srv += server(9 + s, s);
+    layers.b20 = blank(20, 1, false);
+    layers.kvm = kvm(21);
+    layers.sto = storage(22);
+    layers.mid = blank(28, 2, true) + blank(34, 1, false); // U26-27 and U30-33 stay empty: the back of the cabinet shows
+    layers.pwr = ups(35) + pdu(38) + blank(39, 4, true);
 
     var defs = '<defs>' +
-      '<linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46515d"/><stop offset=".5" stop-color="#2c353f"/><stop offset="1" stop-color="#1d242c"/></linearGradient>' +
-      '<linearGradient id="gFace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3640"/><stop offset="1" stop-color="#191f26"/></linearGradient>' +
-      '<linearGradient id="gRail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#151a20"/><stop offset=".5" stop-color="#36414c"/><stop offset="1" stop-color="#141920"/></linearGradient>' +
-      '<pattern id="pVent" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#141a21"/><circle cx="3" cy="3" r="1.5" fill="#05070a"/></pattern>' +
+      '<linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5561"/><stop offset=".5" stop-color="#2d3640"/><stop offset="1" stop-color="#1b2229"/></linearGradient>' +
+      '<linearGradient id="gFace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a444f"/><stop offset=".12" stop-color="#2b343e"/><stop offset="1" stop-color="#1a2027"/></linearGradient>' +
+      '<linearGradient id="gLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d0d7"/><stop offset=".15" stop-color="#aeb7c0"/><stop offset="1" stop-color="#8a949e"/></linearGradient>' +
+      '<linearGradient id="gBlack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#222a32"/><stop offset=".1" stop-color="#151b21"/><stop offset="1" stop-color="#0c1014"/></linearGradient>' +
+      '<linearGradient id="gRail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14191f"/><stop offset=".45" stop-color="#3c4753"/><stop offset=".55" stop-color="#2b343d"/><stop offset="1" stop-color="#11161b"/></linearGradient>' +
+      '<linearGradient id="gPost" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0e1216"/><stop offset=".5" stop-color="#232b33"/><stop offset="1" stop-color="#0b0f13"/></linearGradient>' +
+      '<linearGradient id="gHandle" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d7a87"/><stop offset=".5" stop-color="#9aa6b2"/><stop offset="1" stop-color="#3d4752"/></linearGradient>' +
+      '<linearGradient id="gSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.14)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></linearGradient>' +
+      '<radialGradient id="gScrew" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#b9c2cb"/><stop offset=".6" stop-color="#6b7682"/><stop offset="1" stop-color="#39424c"/></radialGradient>' +
+      '<pattern id="pHex" width="6" height="10.4" patternUnits="userSpaceOnUse"><rect width="6" height="10.4" fill="#1b2229"/>' +
+      '<path d="M3 .6l2.3 1.3v2.6L3 5.8.7 4.5V1.9zM0 5.8l2.3 1.3v2.6L0 11M6 5.8L3.7 7.1v2.6L6 11" fill="#030507"/></pattern>' +
+      '<pattern id="pBrush" width="160" height="48" patternUnits="userSpaceOnUse"><image href="' + NOISE + '" width="160" height="48" preserveAspectRatio="none"/></pattern>' +
       '<filter id="fGlow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
       '</defs>';
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="' + SVGNS + '">' + defs + s + '</svg>';
+    return { defs: defs, frame: frame, layers: layers };
   }
 
   // ---------- cables ----------
   // Each cable belongs to a section: it plugs in while that section scrolls in.
   function patchPath(a, b) {
-    return 'M' + a.x + ' ' + a.y + 'C' + a.x + ' ' + (a.y + 34) + ' ' + b.x + ' ' + (b.y - 46) + ' ' + b.x + ' ' + b.y;
+    return 'M' + a.x + ' ' + a.y + 'C' + a.x + ' ' + (a.y + 40) + ' ' + b.x + ' ' + (b.y - 56) + ' ' + b.x + ' ' + b.y;
   }
-  function lanePath(a, b, lane) { // out to a side lane, along it, back in
-    var dir = lane > a.x ? 1 : -1;
-    return 'M' + a.x + ' ' + a.y + 'C' + (a.x + 26 * dir) + ' ' + a.y + ' ' + lane + ' ' + (a.y + (b.y < a.y ? -6 : 6)) + ' ' + lane + ' ' + (a.y + (b.y < a.y ? -30 : 30)) +
-      'L' + lane + ' ' + (b.y + (b.y < a.y ? 34 : -34)) + 'C' + lane + ' ' + (b.y + (b.y < a.y ? 8 : -8)) + ' ' + b.x + ' ' + (b.y + (b.y < a.y ? 26 : -26)) + ' ' + b.x + ' ' + b.y;
+  function lanePath(a, b, lane) { // out to a side lane (cable manager of the cabinet), along it, back in
+    var dir = lane > a.x ? 1 : -1, up = b.y < a.y;
+    return 'M' + a.x + ' ' + a.y + 'C' + (a.x + 30 * dir) + ' ' + a.y + ' ' + lane + ' ' + (a.y + (up ? -6 : 6)) + ' ' + lane + ' ' + (a.y + (up ? -32 : 32)) +
+      'L' + lane + ' ' + (b.y + (up ? 36 : -36)) + 'C' + lane + ' ' + (b.y + (up ? 8 : -8)) + ' ' + b.x + ' ' + (b.y + (up ? 28 : -28)) + ' ' + b.x + ' ' + b.y;
   }
   var cables = [];
   function cable(section, d, color, width, led, extra) {
@@ -196,36 +268,39 @@
   }
   function defineCables() {
     var fam = ['#2f81f7', '#e3b341', '#a371f7', '#f85149', '#3fb950', '#8b949e'];
-    // skills: six patch cords, one per family, panel -> switch
-    fam.forEach(function (c, i) { cable(1, patchPath(ports['pp' + (1 + i * 2)], ports['sw' + (1 + i * 2)]), c, 4.2, 'sw' + (1 + i * 2), { order: i }); });
-    // experiences: fibre uplink switch -> firewall, the packet runs on it
-    cable(2, lanePath(ports.sfp1, ports.fwSfp, 446), '#39c5cf', 3, 'sfp1', { route: true });
-    // projects: server uplinks -> switch
-    cable(3, lanePath(ports.pveNic, ports.sw14, 446), '#2f81f7', 4.2, 'sw14', { order: 0, disks: 'pve' });
-    cable(3, lanePath(ports.pveNic2, ports.sw16, 440), '#2f81f7', 4.2, 'sw16', { order: 1 });
-    cable(3, lanePath(ports.nasNic, ports.sw18, 434), '#8b949e', 4.2, 'sw18', { order: 2, disks: 'nas' });
-    cable(3, lanePath(ports.mailNic, ports.sw20, 428), '#3fb950', 4.2, 'sw20', { order: 3, disks: 'mail' });
-    // education: power, UPS -> PDU -> machines
-    cable(4, 'M' + ports.upsOut.x + ' ' + ports.upsOut.y + 'C' + ports.upsOut.x + ' ' + (ports.upsOut.y + 30) + ' ' + ports.pdu0.x + ' ' + (ports.pdu0.y - 40) + ' ' + ports.pdu0.x + ' ' + ports.pdu0.y, '#0d1116', 6, 'pdu', { order: 0, stroke: '#2b3540', ups: true });
-    [['pdu2', 7, 'pve'], ['pdu3', 9, 'nas'], ['pdu4', 11, 'mail'], ['pdu5', 4, 'sw']].forEach(function (t, i) {
-      var a = ports[t[0]], b = { x: 30 + 6 * i, y: uy(t[1]) + 30 };
-      cable(4, 'M' + a.x + ' ' + a.y + 'C' + a.x + ' ' + (a.y - 30) + ' ' + (b.x + 10) + ' ' + (a.y - 20) + ' ' + b.x + ' ' + (a.y - 60) + 'L' + b.x + ' ' + b.y, '#0d1116', 5, '', { order: i + 1, stroke: '#2b3540' });
+    // skills: six patch cords, one per family, panel -> core switch
+    fam.forEach(function (c, i) { cable(1, patchPath(ports['pp' + (1 + i * 2)], ports['sw' + (1 + i * 2)]), c, 4, 'sw' + (1 + i * 2), { order: i }); });
+    // experiences: fibre uplink core switch -> firewall, the packet runs on it
+    cable(2, lanePath(ports.sfp1, ports.fwSfp, 500), '#39c5cf', 2.8, 'sfp1', { route: true });
+    // projects: the ten servers and the NAS join the core switch, through the right cable manager
+    var col = ['#2f81f7', '#2f81f7', '#3fb950', '#2f81f7', '#a371f7', '#2f81f7', '#3fb950', '#e3b341', '#a371f7', '#e3b341'];
+    for (var k = 1; k <= 10; k++) {
+      cable(3, lanePath(ports['nic' + k], ports['sw' + (12 + k)], 488 + k * 2.4), col[k - 1], 3.4, 'sw' + (12 + k), { order: k - 1, disks: 'srv' + k + '_', power: 'srv' + k + 'p' });
+    }
+    cable(3, lanePath(ports.nasNic, ports.sw23, 514), '#8b949e', 3.4, 'sw23', { order: 10, disks: 'nas' });
+    // education: power, UPS -> PDU, PDU -> the machines through the left cable manager
+    cable(4, 'M' + ports.upsOut.x + ' ' + ports.upsOut.y + 'C' + ports.upsOut.x + ' ' + (ports.upsOut.y + 40) + ' ' + ports.pdu0.x + ' ' + (ports.pdu0.y - 50) + ' ' + ports.pdu0.x + ' ' + ports.pdu0.y, '#0d1116', 6, 'pdu', { order: 0, stroke: '#3a4552', ups: true });
+    [[1, 5], [2, 10], [3, 15], [4, 19], [5, 21], [6, 23], [7, 2]].forEach(function (t, i) {
+      var a = ports['pdu' + t[0]], lane = -12 - i * 3.2, by = uy(t[1]) + 22;
+      cable(4, 'M' + a.x + ' ' + a.y + 'C' + a.x + ' ' + (a.y - 40) + ' ' + (lane + 20) + ' ' + (a.y - 30) + ' ' + lane + ' ' + (a.y - 70) + 'L' + lane + ' ' + (by + 20) + 'C' + lane + ' ' + by + ' ' + (lane + 10) + ' ' + by + ' 24 ' + by,
+        '#0d1116', 4.4, '', { order: i + 1, stroke: '#3a4552' });
     });
-    // contact: WAN out of the top of the rack, toward the Internet
-    cable(6, 'M' + ports.fwWan.x + ' ' + ports.fwWan.y + 'C' + ports.fwWan.x + ' ' + (ports.fwWan.y - 20) + ' ' + (ports.fwWan.x + 30) + ' -10 ' + (ports.fwWan.x + 30) + ' -60L' + (ports.fwWan.x + 30) + ' -420', '#e3b341', 3, 'wan', { wan: true });
+    // contact: WAN up through the cable entry and out of the cabinet, toward the Internet
+    var w = ports.fwWan, e = ports.entry;
+    cable(6, 'M' + w.x + ' ' + w.y + 'C' + w.x + ' ' + (w.y - 16) + ' ' + e.x + ' ' + (e.y + 14) + ' ' + e.x + ' ' + e.y + 'L' + e.x + ' -700', '#e3b341', 2.8, 'wan', { wan: true });
   }
 
   function buildCables() {
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="' + SVGNS + '"><defs>' +
+    var s = '<svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '"><defs>' +
       '<filter id="fDrop" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-opacity=".75"/></filter>' +
       '<filter id="fPacket" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
     cables.forEach(function (c, i) {
       var edge = c.extra.stroke || 'rgba(0,0,0,.55)';
       s += '<g class="cable" data-i="' + i + '" filter="url(#fDrop)">' +
-        '<path class="c-edge" d="' + c.d + '" fill="none" stroke="' + edge + '" stroke-width="' + (c.width + 2) + '" stroke-linecap="round"/>' +
+        '<path class="c-edge" d="' + c.d + '" fill="none" stroke="' + edge + '" stroke-width="' + (c.width + 1.6) + '" stroke-linecap="round"/>' +
         '<path class="c-core" d="' + c.d + '" fill="none" stroke="' + c.color + '" stroke-width="' + c.width + '" stroke-linecap="round"/>' +
-        '<path class="c-shine" d="' + c.d + '" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="' + Math.max(1, c.width / 3) + '" stroke-linecap="round" transform="translate(-' + (c.width / 5) + ' -' + (c.width / 5) + ')"/>' +
-        '<g class="c-plug"><rect x="-4.5" y="-8" width="9" height="12" rx="1.5" fill="' + (c.extra.stroke ? '#1a2129' : 'rgba(220,235,245,.85)') + '" stroke="' + c.color + '" stroke-width="1.2"/>' +
+        '<path class="c-shine" d="' + c.d + '" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="' + Math.max(.8, c.width / 3.5) + '" stroke-linecap="round" transform="translate(-' + (c.width / 5) + ' -' + (c.width / 5) + ')"/>' +
+        '<g class="c-plug"><rect x="-4.5" y="-8" width="9" height="12" rx="1.5" fill="' + (c.extra.stroke ? '#1a2129' : 'rgba(225,238,247,.88)') + '" stroke="' + c.color + '" stroke-width="1.1"/>' +
         '<rect x="-3" y="-13" width="6" height="6" rx="1" fill="' + c.color + '"/></g></g>';
     });
     s += '<circle class="packet-dot" r="4" fill="#fff" filter="url(#fPacket)" opacity="0"/>';
@@ -233,43 +308,82 @@
     return s;
   }
 
-  // ---------- camera: one keyframe per section ----------
-  var CAM = [
-    { fy: 416, s: 1.0, rx: 8, ry: -24 },   // home: the whole rack
-    { fy: 104, s: 2.1, rx: 5, ry: -12 },   // skills: patch panel
-    { fy: 110, s: 1.7, rx: 6, ry: 20 },    // experiences: switch -> firewall, seen from the fibre side
-    { fy: 390, s: 1.55, rx: 4, ry: -18 },  // projects: servers
-    { fy: 700, s: 1.75, rx: -6, ry: -10 }, // education: UPS and PDU
-    { fy: 520, s: 1.9, rx: 12, ry: 24 },   // profile: the console tray
-    { fy: 160, s: 1.15, rx: 16, ry: -20 }  // contact: top of the rack, WAN going out
+  // ---------- layers: the rack is split so that its devices can move in 3D ----------
+  // [name, first U, last U, explode depth (hero), label shown in the exploded view]
+  var LAYERS = [
+    ['top', 1, 2, 7, 'Entrée de câbles · pare-feu WAN'],
+    ['net', 3, 8, 6, 'Brassage · commutation'],
+    ['b9', 9, 9, 1, ''],
+    ['srv', 10, 19, 5, '10 serveurs · les projets'],
+    ['b20', 20, 20, 1, ''],
+    ['kvm', 21, 21, 4, 'Console KVM'],
+    ['sto', 22, 25, 3, 'Stockage · NAS'],
+    ['mid', 26, 34, 1, ''],
+    ['pwr', 35, 42, 2, 'Onduleur · alimentation']
   ];
 
-  var rack, rackEls = {}, built = false;
+  // ---------- camera: one keyframe per section ----------
+  // x: horizontal place of the rack on screen (fraction of the width, from the centre)
+  // fy: rack height (SVG units) brought to the middle of the screen; s: zoom
+  var CAM = [
+    { x: .2, fy: 990, s: .62, rx: 4, ry: -26 },    // home: the aisle, our rack in front
+    { x: .2, fy: 250, s: 2.5, rx: 5, ry: -12 },    // skills: patch panel and core switch
+    { x: .2, fy: 220, s: 2.1, rx: 6, ry: 22 },     // experiences: switch -> firewall, fibre side
+    { x: .2, fy: 700, s: 1.75, rx: 4, ry: -18 },   // projects: the ten servers and the NAS
+    { x: .2, fy: 1700, s: 2.1, rx: -6, ry: -12 },  // education: UPS and PDU
+    { x: .2, fy: 980, s: 1.6, rx: 18, ry: 16 },    // profile: the console drawer, from above
+    { x: .2, fy: 260, s: 1.25, rx: 18, ry: -22 }   // contact: top of the cabinet, WAN going out
+  ];
+  var HERO_EXPLODED = { x: .17, fy: 990, s: .58, rx: 8, ry: -46 };
+
+  var world, rack, rackEls = {}, built = false;
+
+  function doorHTML(cls) {
+    return '<div class="rack-door ' + (cls || '') + '"><span class="door-handle"></span><span class="door-leds"></span></div>';
+  }
+
   function buildRack() {
     if (built || !scene) return;
     built = true;
+    var front = buildFront();
+
+    world = document.createElement('div');
+    world.className = 'world';
+    // the room: raised floor with its perforated cold-aisle tiles, a cable tray over the row
+    world.innerHTML = '<div class="dc-floor"></div><div class="dc-cold"></div><div class="dc-tray"></div>';
+
     rack = document.createElement('div');
     rack.className = 'rack';
-    rack.innerHTML = '<div class="rack-face rack-back"></div><div class="rack-side rack-left"></div><div class="rack-side rack-right"></div>' +
+    var layersHTML = '';
+    LAYERS.forEach(function (l) {
+      var y0 = uy(l[1]), h = (l[2] - l[1] + 1) * U;
+      layersHTML += '<div class="ulayer" data-layer="' + l[0] + '" style="top:' + (y0 / H * 100) + '%;height:' + (h / H * 100) + '%">' +
+        '<svg viewBox="' + X0 + ' ' + y0 + ' ' + VW + ' ' + h + '" preserveAspectRatio="none" xmlns="' + SVGNS + '">' + front.layers[l[0]] + '</svg>' +
+        (l[4] ? '<span class="ulabel">U' + l[1] + (l[2] > l[1] ? '–' + l[2] : '') + ' · ' + l[4] + '</span>' : '') +
+        (l[0] === 'kvm' ? '<div class="kvm-deck"><div class="kvm-keys"></div><div class="kvm-lid"><div class="kvm-back"></div><div class="kvm-screen"><pre></pre></div></div></div>' : '') +
+        '</div>';
+    });
+    rack.innerHTML = '<svg class="rack-defs" width="0" height="0" aria-hidden="true">' + front.defs + '</svg>' +
+      '<div class="rack-face rack-back"></div><div class="rack-side rack-left"></div><div class="rack-side rack-right"></div>' +
       '<div class="rack-top"></div><div class="rack-bottom"></div>' +
-      '<div class="rack-face rack-front">' + buildFront() + '</div>' +
-      '<div class="kvm-tray"><div class="kvm-lid"><div class="kvm-screen"></div></div><div class="kvm-deck"></div></div>';
-    scene.appendChild(rack);
+      '<div class="rack-face rack-front"><svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '">' + front.frame + '</svg></div>' +
+      layersHTML + doorHTML('is-main');
+    world.appendChild(rack);
+    scene.appendChild(world);
+
     defineCables();
+    buildNeighbours(front.frame);
     var layer = document.createElement('div');
     layer.className = 'rack-cables';
     layer.innerHTML = buildCables();
     rack.appendChild(layer);
 
-    // KVM tray sits exactly on U12
-    var tray = rack.querySelector('.kvm-tray');
-    tray.style.top = (uy(12) / H * 100) + '%';
-    tray.style.height = (40 / H * 100) + '%';
-    rack.querySelector('.kvm-screen').textContent =
-      'kvm-01 login: olivier\n$ systemctl status profil\n● langues   active (FR, EN B2)\n● atouts    active (4)\n● loisirs   active (7)\n$ _';
-    rack.querySelector('.kvm-screen').style.whiteSpace = 'pre';
-
-    rackEls.tray = tray;
+    rackEls.door = rack.querySelector('.rack-door.is-main');
+    rackEls.layers = LAYERS.map(function (l) { return { el: rack.querySelector('[data-layer="' + l[0] + '"]'), depth: l[3] }; });
+    rackEls.kvm = rack.querySelector('[data-layer="kvm"]');
+    rackEls.lid = rack.querySelector('.kvm-lid');
+    rackEls.screen = rack.querySelector('.kvm-screen pre');
+    rackEls.cablesLayer = layer;
     rackEls.ups = rack.querySelector('.ups-l2');
     rackEls.packet = rack.querySelector('.packet-dot');
     rackEls.wanPacket = rack.querySelector('.packet-wan');
@@ -287,7 +401,7 @@
       if (c.extra.wan) rackEls.wan = c;
     });
 
-    // devices: hover names them in the log, click goes to their section
+    // devices: a click goes to their section
     Array.prototype.forEach.call(rack.querySelectorAll('.dev'), function (dev) {
       var target = dev.getAttribute('data-target');
       if (!target) return;
@@ -300,16 +414,46 @@
     sizeRack();
   }
 
+  // Every rack of the row has its own life: a storage rack, a half-empty one,
+  // one with a single server, a compute rack, a network rack.
+  var NEIGHBOURS = [
+    [-3, function () { return patchPanel(3, false) + brush(4) + switchUnit(5, false) + storage(8) + storage(13) + pdu(38); }],
+    [-2, function () { var s = patchPanel(2, false) + brush(3) + switchUnit(4, false); for (var k = 0; k < 4; k++) s += server(6 + k, 101 + k, 'silver'); return s + ups(36); }],
+    [-1, function () { return blank(1, 1, false) + server(20, 120, 'silver'); }],
+    [1, function () { var s = switchUnit(2, false) + brush(3); for (var k = 0; k < 14; k++) s += server(4 + k, 130 + k, k % 4 ? '' : 'silver'); return s + blank(18, 1, true) + storage(20) + pdu(40); }],
+    [2, function () { return patchPanel(2, false) + brush(3) + switchUnit(4, false) + patchPanel(6, false) + switchUnit(7, false) + brush(8) + firewall(10) + pdu(40); }]
+  ];
+  function buildNeighbours(frame) {
+    var saved = JSON.stringify(ports);
+    liveMode = true;
+    NEIGHBOURS.forEach(function (n) {
+      var el = document.createElement('div');
+      el.className = 'nrack';
+      el.style.setProperty('--k', n[0]);
+      el.innerHTML = '<div class="rack-face rack-back"></div><div class="rack-side rack-left"></div><div class="rack-side rack-right"></div><div class="rack-top"></div>' +
+        '<div class="rack-face rack-front"><svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '">' + frame + n[1]() + '</svg></div>' + doorHTML('is-shut');
+      world.insertBefore(el, rack);
+    });
+    liveMode = false;
+    ports = JSON.parse(saved); // the drawings above must not move the main rack's ports
+  }
+
+  // The profile, as it gets typed on the console screen.
+  var SCREEN = 'kvm-01 login: olivier\n$ systemctl status profil\n● langues   active  FR, EN (B2)\n● atouts    active  4 services\n● loisirs   active  7 services\n$ uptime\n en ligne, prêt pour la suite\n$ _';
+
   function sizeRack() {
-    if (!rack) return;
+    if (!world) return;
     var box = scene.getBoundingClientRect();
-    var h = Math.min(box.height * .9, (box.width * .62) * H / W);
-    var w = h * W / H;
-    rack.style.setProperty('--rh', h + 'px');
-    rack.style.setProperty('--rw', w + 'px');
-    rack.style.setProperty('--rd', (w * 1.05) + 'px');
-    rack.style.marginTop = ((box.height - h) / 2) + 'px';
+    var fixedScene = wide.matches;
+    // on wide screens the scene fills the window: the rack takes most of its height
+    var h = fixedScene ? box.height * .86 : box.height * .94;
+    var w = h * VW / H;
+    world.style.setProperty('--rh', h + 'px');
+    world.style.setProperty('--rw', w + 'px');
+    world.style.setProperty('--rd', (w * 1.8) + 'px'); // 600 x 1070 mm cabinet
     rackEls.h = h;
+    rackEls.w = w;
+    rackEls.sceneW = box.width;
   }
 
   // ---------- plugging ----------
@@ -323,14 +467,12 @@
     var path = c.paths[1];
     var at = path.getPointAtLength(c.len * t), back = path.getPointAtLength(Math.max(0, c.len * t - 2));
     var angle = Math.atan2(at.y - back.y, at.x - back.x) * 180 / Math.PI + 90;
-    // the plug clicks into place: a little push at the end
-    var push = t >= 1 ? 0 : 3;
+    var push = t >= 1 ? 0 : 3; // the plug clicks into place
     c.plug.setAttribute('transform', 'translate(' + at.x + ' ' + (at.y + push) + ') rotate(' + (t >= 1 ? 0 : angle) + ')');
     var ledEl = c.led && rackEls.ledEls[c.led];
     if (ledEl) {
-      var on = t >= 1;
-      ledEl.setAttribute('fill', on ? leds[c.led].color : '#24303b');
-      ledEl.setAttribute('filter', on ? 'url(#fGlow)' : '');
+      ledEl.setAttribute('fill', t >= 1 ? leds[c.led].color : '#24303b');
+      ledEl.setAttribute('filter', t >= 1 ? 'url(#fGlow)' : '');
     }
     if (c.extra.disks) {
       Array.prototype.forEach.call(rack.querySelectorAll('[data-led^="' + c.extra.disks + '"]'), function (el) {
@@ -354,6 +496,8 @@
     tracePacket.setAttribute('aria-hidden', 'true');
     trace.appendChild(tracePacket);
   }
+  var hero = sections[0];
+  var heroCaption = document.querySelector('.hero-caption');
 
   var cam = { x: 0, y: 0, tx: 0, ty: 0 };
   window.addEventListener('pointermove', function (event) {
@@ -372,20 +516,22 @@
     }
     return pos;
   }
-
+  function sectionProgress(el) { // 0 when its top reaches 60% of the screen, 1 when its bottom does
+    var r = el.getBoundingClientRect(), line = window.innerHeight * .6;
+    return clamp((line - r.top) / Math.max(1, r.height), 0, 1);
+  }
   function lerpCam(a, b, t) {
-    return { fy: a.fy + (b.fy - a.fy) * t, s: a.s + (b.s - a.s) * t, rx: a.rx + (b.rx - a.rx) * t, ry: a.ry + (b.ry - a.ry) * t };
+    return { x: a.x + (b.x - a.x) * t, fy: a.fy + (b.fy - a.fy) * t, s: a.s + (b.s - a.s) * t, rx: a.rx + (b.rx - a.rx) * t, ry: a.ry + (b.ry - a.ry) * t };
   }
 
   function frame(now) {
     requestAnimationFrame(frame);
     if (isClassic() || document.hidden) return;
-    // small screens show the rack once, at the top: fully cabled, no camera travel
-    var still = reduceMotion.matches || !wide.matches;
+    var big = wide.matches;
+    var still = reduceMotion.matches || !big; // no camera travel: small screens, reduced motion
     var s = storyPosition();
     var i = Math.min(sections.length - 1, Math.floor(s)), f = s - i;
 
-    // current section: nav, log line
     if (i !== current) {
       current = i;
       navLinks.forEach(function (link) {
@@ -394,28 +540,57 @@
       });
       if (logText) logText.textContent = sections[i].getAttribute('data-log') || '';
     }
+    reveal();
     var max = document.documentElement.scrollHeight - window.innerHeight;
     if (bar) bar.style.width = (max > 0 ? window.scrollY / max * 100 : 0) + '%';
-
     if (!rack) return;
 
-    // camera: hold on the section's device, travel to the next one near its end
-    var key = still ? CAM[0] : lerpCam(CAM[i], CAM[Math.min(CAM.length - 1, i + 1)], smooth(.55, 1, f));
+    // home is pinned: its own progress opens the door, explodes the rack, puts it back
+    var hr = hero.getBoundingClientRect();
+    var h = big ? clamp(-hr.top / Math.max(1, hr.height - window.innerHeight), 0, 1) : 1;
+    var door = still ? 1 : smooth(.04, .3, h);
+    var explode = still ? 0 : smooth(.34, .56, h) * (1 - smooth(.76, .94, h));
+    if (heroCaption) heroCaption.style.opacity = explode.toFixed(3);
+
+    var key;
+    if (still) key = { x: big ? .2 : 0, fy: 990, s: big ? .9 : 1, rx: 6, ry: -24 };
+    else if (i === 0) key = lerpCam(lerpCam(CAM[0], HERO_EXPLODED, explode), CAM[1], smooth(.92, 1, h) * smooth(.3, 1, f));
+    else key = lerpCam(CAM[i], CAM[Math.min(CAM.length - 1, i + 1)], smooth(.55, 1, f));
     cam.x += (cam.tx - cam.x) * .06;
     cam.y += (cam.ty - cam.y) * .06;
+    var tx = key.x * rackEls.sceneW;
     var ty = (.5 - key.fy / H) * rackEls.h * key.s;
-    rack.style.transform = 'translateY(' + ty.toFixed(1) + 'px) scale(' + key.s.toFixed(3) + ') rotateX(' +
+    world.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + key.s.toFixed(3) + ') rotateX(' +
       (key.rx - (still ? 0 : cam.y * 3)).toFixed(2) + 'deg) rotateY(' + (key.ry + (still ? 0 : cam.x * 6)).toFixed(2) + 'deg)';
 
-    // cables of each section plug in as it arrives (all at once if motion is reduced)
+    // the door swings open on its hinge
+    rackEls.door.style.transform = 'translateZ(calc(var(--rd) / 2 + 8px)) rotateY(' + (-112 * door).toFixed(1) + 'deg)';
+    // once the tour starts the open door would stand between some camera angles and the rack: it fades away
+    rackEls.door.style.opacity = still ? 0 : (1 - smooth(.85, 1.2, s)).toFixed(3);
+    // exploded view: every layer slides out by its own depth
+    var dz = rackEls.w * .55;
+    var p5 = sectionProgress(sections[5]);
+    var drawer = still ? 0 : smooth(.02, .3, p5) * (1 - smooth(.97, 1, p5));
+    rackEls.layers.forEach(function (l) {
+      var z = explode * l.depth * dz + (l.el === rackEls.kvm ? drawer * rackEls.w * 1.1 : 0);
+      l.el.style.transform = 'translateZ(calc(var(--rd) / 2 + ' + (1 + z).toFixed(1) + 'px))';
+      l.el.classList.toggle('is-labelled', explode > .5);
+    });
+    rackEls.cablesLayer.style.opacity = explode > .02 ? 0 : 1;
+
+    // profile: the console drawer slides out, its screen lifts, the profile gets typed
+    var lid = still ? 0 : smooth(.25, .45, p5) * (1 - smooth(.97, 1, p5));
+    rackEls.lid.style.transform = 'rotateX(' + (lid * 100).toFixed(1) + 'deg)';
+    var typed = Math.round(SCREEN.length * smooth(.42, .85, p5));
+    if (rackEls.typed !== typed) { rackEls.typed = typed; rackEls.screen.textContent = SCREEN.slice(0, typed); }
+
+    // cables of each section plug in as it arrives
     cables.forEach(function (c) {
-      var t = !wide.matches ? 1 : still ? (s >= c.section - .3 ? 1 : 0) : clamp((s - c.section + .25) / .55, 0, 1);
-      var order = c.extra.order || 0;
-      setCable(c, clamp(t * 1.5 - order * .1, 0, 1));
+      var t = !big ? 1 : still ? (s >= c.section - .3 ? 1 : 0) : clamp((s - c.section + .25) / .55, 0, 1);
+      setCable(c, clamp(t * 1.5 - (c.extra.order || 0) * .1, 0, 1));
     });
     sections.forEach(function (section, k) {
-      var done = s >= k - .3 + .55;
-      if (done && !linked[k]) {
+      if (!linked[k] && s >= k + .25) {
         linked[k] = true;
         section.classList.add('is-linked');
         navLinks.forEach(function (link) { if (link.getAttribute('href') === '#' + section.id) link.classList.add('is-linked'); });
@@ -428,8 +603,7 @@
       var q = clamp((window.innerHeight * .55 - r.top) / r.height, 0, 1);
       var y = q * trace.clientHeight;
       tracePacket.style.top = y.toFixed(1) + 'px';
-      tracePacket.style.opacity = q > 0 && q < 1 ? 1 : .6;
-      hops.forEach(function (hop) { hop.classList.toggle('is-hit', still || y >= hop.offsetTop - 4); });
+      hops.forEach(function (hop) { hop.classList.toggle('is-hit', reduceMotion.matches || y >= hop.offsetTop - 4); });
       var route = rackEls.route;
       if (route && route.state >= 1 && q > 0 && q < 1) {
         var pt = route.paths[1].getPointAtLength(route.len * q);
@@ -440,15 +614,39 @@
 
     // contact: once the WAN is plugged, packets keep leaving for the Internet
     var wan = rackEls.wan;
-    if (wan && wan.state >= 1 && !still) {
+    if (wan && wan.state >= 1 && !reduceMotion.matches) {
       var w = (now / 1400) % 1;
       var p2 = wan.paths[1].getPointAtLength(wan.len * w);
       rackEls.wanPacket.setAttribute('cx', p2.x); rackEls.wanPacket.setAttribute('cy', p2.y);
       rackEls.wanPacket.setAttribute('opacity', w < .9 ? 1 : 0);
     } else rackEls.wanPacket.setAttribute('opacity', 0);
+  }
 
-    // profile: the console tray slides out
-    rackEls.tray.classList.toggle('is-out', !still && s > 4.75 && s < 5.95);
+  // ---------- text reveals and counters ----------
+  // checked in the frame loop: cheaper to trust than observers inside a 3D page
+  var pending = Array.prototype.slice.call(document.querySelectorAll('.block-head, .card, .server, .bootlog li, .terminal, .group-title, .stats li, .display'));
+  pending.forEach(function (el, k) {
+    el.classList.add('reveal');
+    el.style.setProperty('--d', ((k % 3) * 70) + 'ms');
+  });
+  function reveal() {
+    if (!pending.length) return;
+    var limit = window.innerHeight * .92;
+    pending = pending.filter(function (el) {
+      if (el.getBoundingClientRect().top > limit) return true;
+      el.classList.add('is-in');
+      var n = el.querySelector('[data-count]');
+      if (n && !reduceMotion.matches) countUp(n);
+      return false;
+    });
+  }
+  function countUp(el) {
+    var end = Number(el.getAttribute('data-count')), start = performance.now();
+    (function step(t) {
+      var k = clamp((t - start) / 1200, 0, 1);
+      el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(step);
+    })(start);
   }
 
   // ======================================================================

@@ -81,21 +81,30 @@
   <main id="contenu" tabindex="-1">
     <div class="story">
 
-      <section id="accueil" class="block hero" aria-labelledby="titre-accueil" data-log="boot : baie 18U sous tension, 6 liens en attente de câblage">
-        <p class="kicker"><span class="led" aria-hidden="true"></span> Baie réseau · Saint-Étienne</p>
-        <h1 id="titre-accueil">Olivier Dutoit</h1>
-        <p class="hero-role">Alternant BTS SIO option SISR — réseaux et systèmes</p>
-        <p class="hero-pitch">En alternance chez <strong>Bernard Bonnefond</strong> et au <strong>CFAI Loire Drôme Ardèche</strong> (2026–2028). Postes Windows, serveurs Linux et homelab Proxmox auto-hébergé : supervision, réseau et sécurité.</p>
-        <ul class="hero-facts">
-          <li><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Saint-Étienne, Loire</li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-briefcase"/></svg> Alternance depuis <time datetime="2026-08">août 2026</time></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-cap"/></svg> Bac Pro CIEL, mention Très Bien</li>
-        </ul>
-        <p class="hero-actions">
-          <a class="btn btn-primary" href="#competences">Câbler la baie</a>
-          <a class="btn" href="https://github.com/Teksya" target="_blank" rel="noopener noreferrer">Voir mon profil GitHub<span class="vh"> (nouvel onglet)</span></a>
-        </p>
-        <p class="scroll-hint" aria-hidden="true">Faites défiler : chaque section branche un câble dans la baie.</p>
+      <section id="accueil" class="block hero" aria-labelledby="titre-accueil" data-log="boot : baie 42U sous tension, liens en attente de câblage">
+        <div class="hero-pin">
+          <p class="kicker"><span class="led" aria-hidden="true"></span> Baie réseau · Saint-Étienne</p>
+          <p class="display">Réseaux. Systèmes. <em>Homelab.</em></p>
+          <h1 id="titre-accueil">Olivier Dutoit</h1>
+          <p class="hero-role">Alternant BTS SIO option SISR</p>
+          <p class="hero-pitch">En alternance chez <strong>Bernard Bonnefond</strong> et au <strong>CFAI Loire Drôme Ardèche</strong> (2026–2028). Postes Windows, serveurs Linux et homelab Proxmox auto-hébergé : supervision, réseau et sécurité.</p>
+          <ul class="hero-facts">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Saint-Étienne, Loire</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-briefcase"/></svg> Alternance depuis <time datetime="2026-08">août 2026</time></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-cap"/></svg> Bac Pro CIEL, mention Très Bien</li>
+          </ul>
+          <ul class="stats">
+            <li><strong data-count="6">6</strong> expériences professionnelles</li>
+            <li><strong data-count="10">10</strong> projets réalisés</li>
+            <li><strong data-count="2">2</strong> mentions Très Bien</li>
+          </ul>
+          <p class="hero-actions">
+            <a class="btn btn-primary" href="#competences">Câbler la baie</a>
+            <a class="btn" href="https://github.com/Teksya" target="_blank" rel="noopener noreferrer">Voir mon profil GitHub<span class="vh"> (nouvel onglet)</span></a>
+          </p>
+          <p class="scroll-hint" aria-hidden="true">Faites défiler : la baie s'ouvre, puis chaque section y branche ses câbles.</p>
+          <p class="hero-caption" aria-hidden="true">Chaque <em>U</em> compte.</p>
+        </div>
       </section>
 
       <section id="competences" class="block" aria-labelledby="titre-competences" data-log="%LINK-3-UPDOWN: Gi0/1 à Gi0/6, état up : panneau de brassage câblé">
@@ -236,7 +245,7 @@
         </ol>
       </section>
 
-      <section id="projets" class="block" aria-labelledby="titre-projets" data-log="srv-01 à srv-10 : liens montants branchés, disques actifs">
+      <section id="projets" class="block" aria-labelledby="titre-projets" data-log="srv-01 à srv-10 et nas-01 : liens montants branchés, disques actifs">
         <header class="block-head">
           <p class="block-port"><span class="led" aria-hidden="true"></span> Gi0/3 · serveurs</p>
           <h2 id="titre-projets">Projets</h2>
@@ -410,7 +419,7 @@
     <!-- the rack: drawn by js/app.js, pure decoration -->
     <div class="rack-col" aria-hidden="true">
       <div class="rack-scene"></div>
-      <p class="rack-log mono"><span class="rack-log-text">boot : baie 18U sous tension</span></p>
+      <p class="rack-log mono"><span class="rack-log-text">boot : baie 42U sous tension</span></p>
     </div>
   </main>
 
