@@ -113,6 +113,8 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
   font: 600 .9375rem/1.2 var(--font); text-decoration: none; cursor: pointer;
   background: var(--panel); color: var(--ink); border: 1px solid var(--line);
 }
+.tool-btn[hidden] { display: none; }
+.js .tool-btn[hidden] { display: inline-flex; } /* the classic-view toggle: there from the first paint, app.js only wires it */
 .tool-btn:hover { border-color: var(--accent); }
 .tool-btn[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); color: #fff; }
 .tool-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -364,8 +366,40 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   .js .rack-col { display: block; padding-top: 18px; }
   .js main { display: flex; flex-direction: column; }
   .js .rack-col { order: -1; }
-  .js .rack-scene { height: min(52vh, 440px); }
+  .js .rack-scene { height: min(36vh, 300px); } /* short enough for the name to show on the first screen */
   .hero-caption { display: none; }
+}
+/* phones and small tablets: one compact capsule on top, the sections in a
+   floating tab bar at the bottom, within reach of the thumb (iOS style) */
+@media (max-width: 899px) {
+  .js .site-header {
+    /* no blur here: it would also pin the tab bar inside the header */
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(17, 23, 30, .94);
+  }
+  .js .header-inner { flex-wrap: nowrap; padding: 6px 12px 4px 6px; gap: 8px; }
+  .js .view-tools { gap: 4px; }
+  .js .brand { margin-left: auto; min-width: 0; }
+  .js .brand-text { overflow: hidden; }
+  .js .brand-sub { overflow: hidden; text-overflow: ellipsis; }
+  .js .site-nav {
+    position: fixed; z-index: 41; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: auto; padding: 5px; border-radius: 24px;
+    background: rgba(17, 23, 30, .94); border: 1px solid rgba(255, 255, 255, .1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 12px 36px -6px rgba(0, 0, 0, .75);
+  }
+  .js .nav-list { gap: 1px; }
+  .js .nav-list li { flex: 1 0 auto; }
+  .js .nav-list a {
+    flex-direction: column; gap: 3px; min-height: 48px; padding: 5px 2px; border-radius: 18px;
+    font-size: .65rem; font-weight: 600; letter-spacing: -.01em;
+  }
+  .js .nav-list .port { font-size: .625rem; padding: 0 4px; }
+  .js body { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } /* the footer stays above the tab bar */
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  @media (max-width: 899px) {
+    .js .site-nav { background: rgba(20, 27, 35, .62); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
+  }
 }
 /* wide screens: the datacenter fills the window behind the CV */
 @media (min-width: 1100px) {
@@ -466,6 +500,7 @@ html.classic {
   background: #fff; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .classic .tool-btn { border-radius: var(--radius); background: var(--panel); border-color: var(--line); }
+.classic body { padding-bottom: 0; }
 .classic .site-footer { background: var(--bg-2); }
 .classic .tool-btn[aria-pressed="true"] { color: #fff; }
 .classic .reveal { opacity: 1 !important; transform: none !important; }

@@ -3,6 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // Set before the first paint (app.js is deferred): the layout is final from the start, nothing jumps.
+    (function (root) {
+      root.classList.add('js');
+      try {
+        if (/[?&]classique\b/.test(location.search) || localStorage.getItem('cv-view') === 'classic') root.classList.add('classic');
+      } catch (e) { /* storage blocked */ }
+    })(document.documentElement);
+  </script>
   <title>Olivier Dutoit — CV, alternant BTS SIO SISR (réseaux et systèmes)</title>
   <meta name="description" content="CV d'Olivier Dutoit, alternant BTS SIO option SISR à Saint-Étienne : Windows Server, Linux, Active Directory, réseaux, Proxmox et projets d'infrastructure auto-hébergée.">
   <link rel="canonical" href="https://teksya.github.io/cfai-cv-html-statique/">

@@ -27,7 +27,7 @@ Contact : **lien vers le profil GitHub uniquement** (texte explicite, ex. « Voi
 
 - **Site 100 % statique** : aucun backend, aucune étape de build, aucun Node/npm, **aucune dépendance externe** (pas de CDN, pas de webfont, pas d'image à télécharger pour la scène). On sert le dossier et ça marche.
 - **HTML5** écrit à la main, **CSS local** dans `css/style.css` (variables de thème dans `:root`). Pas de framework JS ni CSS.
-- **JavaScript** dans `js/rack3d.js` puis `js/app.js`, chargés avec `defer`, en **amélioration progressive** : sans JS, la page est un CV complet qui défile ; le lien PDF fonctionne. Le contenu ne dépend jamais du script.
+- **JavaScript** dans `js/rack3d.js` puis `js/app.js`, chargés avec `defer`, en **amélioration progressive** : sans JS, la page est un CV complet qui défile ; le lien PDF fonctionne. Le contenu ne dépend jamais du script. Seule exception, un petit script en ligne dans le `<head>` pose `html.js` (et `html.classic` si demandé) **avant le premier rendu** : la mise en page finale est là dès le départ, rien ne saute (CLS ≈ 0).
   - `js/app.js` dessine les façades de la **baie réseau** en SVG, définit câbles, couches et caméra, et pilote tout au **scroll** (boucle `requestAnimationFrame`) : caméra, câbles qui se branchent, paquets, tiroir console, révélations de texte, compteurs ;
   - `js/rack3d.js` est un **moteur WebGL2 écrit à la main** (aucune bibliothèque) qui affiche l'allée de datacenter dans un `canvas` décoratif (`aria-hidden`) ;
   - gère la bascule « CV classique » (`html.classic`, mémorisée dans `localStorage`, forcée par `?classique`, imposée à l'impression) et ouvre alors tous les projets (`details`).
@@ -136,7 +136,7 @@ Police système sans-serif ; grand titre d'accroche en graisse 800 avec un mot e
 
 ### Responsive
 
-Mobile-first, aucun scroll horizontal. < 1100 px : la baie est une image fixe en haut de page, entièrement câblée, sans WebGL (plus léger) ; le CV défile dessous. ≥ 1100 px : allée en WebGL plein écran derrière le CV (colonne de 600 px à gauche, assombrie pour la lisibilité), en-tête flottant en pilule de verre dépoli, façon iOS (une ligne, centrée).
+Mobile-first, aucun scroll horizontal. < 900 px : en-tête en une capsule compacte (boutons icônes + nom) et sections dans une **barre d'onglets flottante en bas**, à portée du pouce (style iOS). < 1100 px : la baie est une image fixe (36 vh au plus) en haut de page, entièrement câblée, sans WebGL (plus léger) ; le CV défile dessous. ≥ 1100 px : allée en WebGL plein écran derrière le CV (colonne de 600 px à gauche, assombrie pour la lisibilité), en-tête flottant en pilule de verre dépoli, façon iOS (une ligne, centrée).
 
 ## Validation avant livraison
 
