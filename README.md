@@ -1,6 +1,6 @@
 # CV web statique Olivier Dutoit
 
-En ligne : https://cv.olivier-dutoit.fr — [PageSpeed Insights (mobile)](https://pagespeed.web.dev/analysis/https-cv-olivier-dutoit-fr/ba67vr7dkt?hl=fr&form_factor=mobile)
+En ligne : https://teksya.github.io/cfai-cv-html-statique/ — [PageSpeed Insights (mobile)](https://pagespeed.web.dev/report?url=https%3A%2F%2Fteksya.github.io%2Fcfai-cv-html-statique%2F&hl=fr&form_factor=mobile)
 
 CV en ligne sur une seule page HTML : le CV d'un futur administrateur réseaux et systèmes, **câblé dans une baie réseau en 3D** au fil du défilement. Réalisé dans le cadre du sujet [cv_html_statique](https://github.com/fabrice1618/cv_html_statique).
 
