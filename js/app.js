@@ -24,7 +24,7 @@
   function smooth(a, b, v) { var t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
   // ======================================================================
-  // The rack: a 42U, 600 mm cabinet, drawn in SVG, shown in CSS 3D.
+  // The rack: a 42U, 600 mm cabinet, drawn in SVG, shown in WebGL (rack3d.js).
   // Units: the 19-inch mounting area is 480 wide (x 0..480, rails included);
   // the cabinet frame adds 40 on each side (x -40..520). 1U = 44.
   // ======================================================================
@@ -51,7 +51,6 @@
     return c.toDataURL('image/png');
   }
   var NOISE = brushedNoise();
-  root.style.setProperty('--grain', 'url(' + NOISE + ')');
 
   // Neighbour racks reuse the device drawings with plain, always-on LEDs
   // (a few left dark), from a fixed pseudo-random sequence: same picture every visit.
@@ -59,8 +58,8 @@
   function rand() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
   function led(id, x, y, color, cls) {
     if (liveMode) return rand() < .78 ? liveLed(x, y, color, cls) : '<circle cx="' + x + '" cy="' + y + '" r="2" fill="#1e2832"/>';
-    leds[id] = { color: color };
-    return '<circle class="led-dot ' + (cls || '') + '" data-led="' + id + '" cx="' + x + '" cy="' + y + '" r="2" fill="#1e2832"/>';
+    leds[id] = { color: color, x: x, y: y, blink: cls === 'act' }; // lit by the renderer once plugged
+    return '<circle cx="' + x + '" cy="' + y + '" r="2" fill="#1e2832"/>';
   }
   function liveLed(x, y, color) { // always on; the halo is a translucent stroke (a blur filter would cost a redraw)
     return '<circle cx="' + x + '" cy="' + y + '" r="2" fill="' + color + '" stroke="' + color + '" stroke-opacity=".3" stroke-width="3.5"/>';
@@ -191,8 +190,8 @@
     var y = uy(u) + 1;
     return face(u, 3, 'formation') + asset(46, y + 16, 'UPS-01') + label(46, y + 30, '3000 VA · ONLINE', 5.5) +
       '<rect x="70" y="' + (y + 44) + '" width="150" height="56" rx="3" fill="#0a170d" stroke="#05080b"/>' +
-      '<text class="ups-l1" x="80" y="' + (y + 66) + '" font-size="11" fill="#3fd27a">SECTEUR 230V</text>' +
-      '<text class="ups-l2" x="80" y="' + (y + 86) + '" font-size="11" fill="#3fd27a">BATT 0%</text>' +
+      '<text x="80" y="' + (y + 66) + '" font-size="11" fill="#3fd27a">SECTEUR 230V</text>' +
+      '<text x="80" y="' + (y + 86) + '" font-size="11" fill="#3fd27a">BATT 100%</text>' +
       '<circle cx="250" cy="' + (y + 72) + '" r="10" fill="#0d1218" stroke="#5b6774"/>' + led('ups', 250, y + 72, '#3fd27a', 'slow') +
       hexVents(286, y + 8, 150, 112) + rj45('upsOut', 250, y + 100) + '</g>';
   }
@@ -233,6 +232,10 @@
     layers.sto = storage(22);
     layers.mid = blank(28, 2, true) + blank(34, 1, false); // U26-27 and U30-33 stay empty: the back of the cabinet shows
     layers.pwr = ups(35) + pdu(38) + blank(39, 4, true);
+    // chassis behind each front: [first U, height in U, depth as a share of the cabinet depth]
+    var boxes = [[1, 1, .03], [2, 1, .45], [3, 1, .12], [4, 1, .1], [5, 1, .35], [6, 1, .1], [7, 1, .12], [8, 1, .35], [9, 1, .02],
+      [20, 1, .02], [21, 1, .02], [22, 4, .75], [28, 2, .02], [34, 1, .02], [35, 3, .6], [38, 1, .2], [39, 4, .02]];
+    for (var b = 10; b <= 19; b++) boxes.push([b, 1, .8]);
 
     var defs = '<defs>' +
       '<linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5561"/><stop offset=".5" stop-color="#2d3640"/><stop offset="1" stop-color="#1b2229"/></linearGradient>' +
@@ -249,7 +252,7 @@
       '<pattern id="pBrush" width="160" height="48" patternUnits="userSpaceOnUse"><image href="' + NOISE + '" width="160" height="48" preserveAspectRatio="none"/></pattern>' +
       '<filter id="fGlow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
       '</defs>';
-    return { defs: defs, frame: frame, layers: layers };
+    return { defs: defs, frame: frame, layers: layers, boxes: boxes };
   }
 
   // ---------- cables ----------
@@ -322,28 +325,18 @@
     return s;
   }
 
-  function buildCables() {
-    var s = '<svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '"><defs>' +
-      '<filter id="fDrop" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2.5" stdDeviation="1.6" flood-opacity=".7"/></filter>' +
-      '<filter id="fPacket" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
-    function plug(c, cls) {
-      return '<g class="' + cls + '"><rect x="-4.3" y="-7.5" width="8.6" height="11" rx="1.4" fill="' + (c.extra.stroke ? '#1a2129' : 'rgba(225,238,247,.9)') + '" stroke="' + c.color + '" stroke-width="1"/>' +
-        '<rect x="-2.8" y="-12" width="5.6" height="5.4" rx="1" fill="' + c.color + '"/></g>';
-    }
-    cables.forEach(function (c, i) {
-      var edge = c.extra.stroke || 'rgba(0,0,0,.6)';
-      s += '<g class="cable" data-i="' + i + '" filter="url(#fDrop)">' +
-        '<path class="c-edge" d="' + c.d + '" fill="none" stroke="' + edge + '" stroke-width="' + (c.width + 1.4) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<path class="c-core" d="' + c.d + '" fill="none" stroke="' + c.color + '" stroke-width="' + c.width + '" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<path class="c-shine" d="' + c.d + '" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="' + Math.max(.7, c.width / 3.5) + '" stroke-linecap="round" transform="translate(-' + (c.width / 5) + ' -' + (c.width / 5) + ')"/>' +
-        (c.extra.start ? plug(c, 'c-plug0') : '') + (c.extra.noEnd ? '<g class="c-plug"></g>' : plug(c, 'c-plug')) + '</g>';
+  // Flat picture of the cabled rack: small screens, or no WebGL2.
+  function pictureSVG(front, devices) {
+    var s = '<svg xmlns="' + SVGNS + '" viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '"><style>text{font-family:ui-monospace,Consolas,monospace}</style>' + front.defs + front.frame + devices;
+    cables.forEach(function (c) {
+      s += '<path d="' + c.d + '" fill="none" stroke="' + (c.extra.stroke || 'rgba(0,0,0,.6)') + '" stroke-width="' + (c.width + 1.4) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="' + c.d + '" fill="none" stroke="' + c.color + '" stroke-width="' + c.width + '" stroke-linecap="round" stroke-linejoin="round"/>';
     });
-    s += '<circle class="packet-dot" r="4" fill="#fff" filter="url(#fPacket)" opacity="0"/>';
-    s += '<circle class="packet-wan" r="4" fill="#fff8d6" filter="url(#fPacket)" opacity="0"/></svg>';
-    return s;
+    Object.keys(leds).forEach(function (id) { s += liveLed(leds[id].x, leds[id].y, leds[id].color); });
+    return s + ductsSVG() + '</svg>';
   }
 
-  // ---------- layers: the rack is split so that its devices can move in 3D ----------
+  // ---------- layers: the front is split so that its devices can move in 3D ----------
   // [name, first U, last U, explode depth (hero), label shown in the exploded view]
   var LAYERS = [
     ['top', 1, 2, 7, 'Entrée de câbles · pare-feu WAN'],
@@ -360,6 +353,7 @@
   // ---------- camera: one keyframe per section ----------
   // x: horizontal place of the rack on screen (fraction of the width, from the centre)
   // fy: rack height (SVG units) brought to the middle of the screen; s: zoom
+  // rx: seen from above (deg); ry: turn around the rack (deg)
   var CAM = [
     { x: .2, fy: 990, s: .62, rx: 4, ry: -26 },    // home: the aisle, our rack in front
     { x: .2, fy: 250, s: 2.5, rx: 5, ry: -12 },    // skills: patch panel and core switch
@@ -371,89 +365,68 @@
   ];
   var HERO_EXPLODED = { x: .17, fy: 990, s: .58, rx: 8, ry: -46 };
 
-  // Browsers rasterise a 3D layer at its layout size: zooming in on it then
-  // blurs. So the scene is laid out ZOOM times larger and the camera scales
-  // it down: even the closest shot stays sharp.
-  var ZOOM = 2.4;
-  var world, rack, rackEls = {}, built = false;
-
-  function doorHTML(cls) {
-    return '<div class="rack-door ' + (cls || '') + '"><span class="door-handle"></span><span class="door-leds"></span></div>';
+  // a click on a device leads to its section
+  function sectionOfU(u) {
+    if (u === 2) return 'contact';
+    if (u === 3) return 'competences';
+    if (u === 5) return 'experiences';
+    if (u === 21) return 'profil';
+    if ((u >= 10 && u <= 19) || (u >= 22 && u <= 25)) return 'projets';
+    if (u >= 35 && u <= 38) return 'formation';
+    return null;
   }
+
+  var built = false, gl3 = false, config, picture;
+  var view = { cables: [], leds: {}, packets: [] }, lastDraw = 0, routeIdx = -1, wanIdx = -1;
 
   function buildRack() {
     if (built || !scene) return;
     built = true;
     var front = buildFront();
-
-    world = document.createElement('div');
-    world.className = 'world';
-    // the room: raised floor with its perforated cold-aisle tiles, a cable tray over the row
-    world.innerHTML = '<div class="dc-floor"></div><div class="dc-cold"></div><div class="dc-tray"></div>';
-
-    rack = document.createElement('div');
-    rack.className = 'rack';
-    var layersHTML = '';
-    LAYERS.forEach(function (l) {
-      var y0 = uy(l[1]), h = (l[2] - l[1] + 1) * U;
-      layersHTML += '<div class="ulayer" data-layer="' + l[0] + '" style="top:' + (y0 / H * 100) + '%;height:' + (h / H * 100) + '%">' +
-        '<svg viewBox="' + X0 + ' ' + y0 + ' ' + VW + ' ' + h + '" preserveAspectRatio="none" xmlns="' + SVGNS + '">' + front.layers[l[0]] + '</svg>' +
-        (l[4] ? '<span class="ulabel">U' + l[1] + (l[2] > l[1] ? '–' + l[2] : '') + ' · ' + l[4] + '</span>' : '') +
-        (l[0] === 'kvm' ? '<div class="kvm-deck"><div class="kvm-keys"></div><div class="kvm-lid"><div class="kvm-back"></div><div class="kvm-screen"><pre></pre></div></div></div>' : '') +
-        '</div>';
-    });
-    rack.innerHTML = '<svg class="rack-defs" width="0" height="0" aria-hidden="true">' + front.defs + '</svg>' +
-      '<div class="rack-face rack-back"></div><div class="rack-side rack-left"></div><div class="rack-side rack-right"></div>' +
-      '<div class="rack-top"></div>' +
-      '<div class="rack-face rack-front"><svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '">' + front.frame + '</svg></div>' +
-      layersHTML + '<div class="rack-ducts"><svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '">' + ductsSVG() + '</svg></div>' +
-      '<div class="rack-riser" style="left:' + ((ports.entry.x - X0) / VW * 100) + '%"><span></span></div>' + doorHTML('is-main');
-    world.appendChild(rack);
-    scene.appendChild(world);
-
     defineCables();
-    buildNeighbours(front.frame);
-    var layer = document.createElement('div');
-    layer.className = 'rack-cables';
-    layer.innerHTML = buildCables();
-    rack.appendChild(layer);
-
-    rackEls.door = rack.querySelector('.rack-door.is-main');
-    rackEls.layers = LAYERS.map(function (l) { return { el: rack.querySelector('[data-layer="' + l[0] + '"]'), depth: l[3] }; });
-    rackEls.kvm = rack.querySelector('[data-layer="kvm"]');
-    rackEls.lid = rack.querySelector('.kvm-lid');
-    rackEls.screen = rack.querySelector('.kvm-screen pre');
-    rackEls.cablesLayer = layer;
-    rackEls.riser = rack.querySelector('.rack-riser');
-    rackEls.ups = rack.querySelector('.ups-l2');
-    rackEls.packet = rack.querySelector('.packet-dot');
-    rackEls.wanPacket = rack.querySelector('.packet-wan');
-    rackEls.ledEls = {};
-    Array.prototype.forEach.call(rack.querySelectorAll('[data-led]'), function (el) { rackEls.ledEls[el.getAttribute('data-led')] = el; });
+    var devices = LAYERS.map(function (l) { return front.layers[l[0]]; }).join('');
+    var ledIds = Object.keys(leds);
     cables.forEach(function (c, i) {
-      var g = rack.querySelector('.cable[data-i="' + i + '"]');
-      c.g = g;
-      c.paths = g.querySelectorAll('path');
-      c.plug = g.querySelector('.c-plug');
-      c.plug0 = g.querySelector('.c-plug0');
-      c.len = c.paths[1].getTotalLength();
-      c.state = -1;
-      Array.prototype.forEach.call(c.paths, function (p) { p.style.strokeDasharray = c.len + ' ' + c.len; });
-      if (c.extra.route) rackEls.route = c;
-      if (c.extra.wan) rackEls.wan = c;
-    });
-
-    // devices: a click goes to their section
-    Array.prototype.forEach.call(rack.querySelectorAll('.dev'), function (dev) {
-      var target = dev.getAttribute('data-target');
-      if (!target) return;
-      dev.style.cursor = 'pointer';
-      dev.addEventListener('click', function () {
-        var el = document.getElementById(target);
-        if (el) el.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+      // LEDs that come alive with this cable: its port, the server's disks and power
+      c.ledIds = ledIds.filter(function (id) {
+        return id === c.led || id === c.extra.power || (c.extra.ups && id === 'ups') || (c.extra.disks && id.indexOf(c.extra.disks) === 0);
       });
+      if (c.extra.route) routeIdx = i;
+      if (c.extra.wan) wanIdx = i;
     });
-    sizeRack();
+    config = {
+      X0: X0, VW: VW, H: H, TOP: TOP, U: U, defs: front.defs, frame: front.frame, devices: devices, ducts: ductsSVG(), boxes: front.boxes,
+      neighbours: buildNeighbours(),
+      layers: LAYERS.map(function (l) {
+        return { u0: l[1], u1: l[2], depth: l[3], kvm: l[0] === 'kvm', label: l[4] ? 'U' + l[1] + (l[2] > l[1] ? '–' + l[2] : '') + ' · ' + l[4] : '' };
+      }),
+      cables: cables.map(function (c) { return { d: c.d, color: c.extra.stroke ? '#2a333d' : c.color, width: c.width, start: !!c.extra.start, noEnd: !!c.extra.noEnd }; }),
+      leds: leds, entryX: ports.entry.x,
+      onFail: function () { gl3 = false; picture.hidden = false; } // too slow on this computer
+    };
+    picture = document.createElement('img');
+    picture.className = 'rack-img';
+    picture.alt = '';
+    picture.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pictureSVG(front, devices));
+    scene.appendChild(picture);
+    startScene();
+
+    scene.addEventListener('click', function (event) {
+      var target = gl3 && sectionOfU(RACK3D.pick(event.clientX, event.clientY));
+      var el = target && document.getElementById(target);
+      if (el) el.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    });
+    scene.addEventListener('pointermove', function (event) {
+      if (gl3 && event.pointerType === 'mouse') scene.style.cursor = sectionOfU(RACK3D.pick(event.clientX, event.clientY)) ? 'pointer' : '';
+    });
+  }
+
+  // The 3D room only on wide screens (a picture is enough, and lighter, on phones).
+  function startScene() {
+    if (!built || gl3 || !wide.matches || !window.RACK3D || startScene.tried) return;
+    startScene.tried = true;
+    gl3 = RACK3D.init(scene, config);
+    if (gl3) { picture.hidden = true; lastY = -1; }
   }
 
   // Every rack of the row has its own life: a storage rack, a half-empty one,
@@ -465,70 +438,17 @@
     [1, function () { var s = switchUnit(2, false) + brush(3); for (var k = 0; k < 14; k++) s += server(4 + k, 130 + k, k % 4 ? '' : 'silver'); return s + blank(18, 1, true) + storage(20) + pdu(40); }],
     [2, function () { return patchPanel(2, false) + brush(3) + switchUnit(4, false) + patchPanel(6, false) + switchUnit(7, false) + brush(8) + firewall(10) + pdu(40); }]
   ];
-  function buildNeighbours(frame) {
+  function buildNeighbours() {
     var saved = JSON.stringify(ports);
     liveMode = true;
-    NEIGHBOURS.forEach(function (n) {
-      var el = document.createElement('div');
-      el.className = 'nrack';
-      el.style.setProperty('--k', n[0]);
-      el.innerHTML = '<div class="rack-face rack-back"></div><div class="rack-side rack-left"></div><div class="rack-side rack-right"></div><div class="rack-top"></div>' +
-        '<div class="rack-face rack-front"><svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '">' + frame + n[1]() + ductsSVG() + '</svg></div>' + doorHTML('is-shut');
-      world.insertBefore(el, rack);
-    });
+    var list = NEIGHBOURS.map(function (n) { return { k: n[0], svg: n[1]() }; });
     liveMode = false;
     ports = JSON.parse(saved); // the drawings above must not move the main rack's ports
+    return list;
   }
 
   // The profile, as it gets typed on the console screen.
   var SCREEN = 'kvm-01 login: olivier\n$ systemctl status profil\n● langues   active  FR, EN (B2)\n● atouts    active  4 services\n● loisirs   active  7 services\n$ uptime\n en ligne, prêt pour la suite\n$ _';
-
-  function sizeRack() {
-    if (!world) return;
-    var box = scene.getBoundingClientRect();
-    var fixedScene = wide.matches;
-    // on wide screens the scene fills the window: the rack takes most of its height
-    var h = (fixedScene ? box.height * .86 : box.height * .94) * ZOOM;
-    var w = h * VW / H;
-    world.style.setProperty('--rh', h + 'px');
-    world.style.setProperty('--rw', w + 'px');
-    world.style.setProperty('--rd', (w * 1.8) + 'px'); // 600 x 1070 mm cabinet
-    rackEls.h = h;
-    rackEls.w = w;
-    rackEls.sceneW = box.width;
-  }
-
-  // ---------- plugging ----------
-  function setCable(c, t) {
-    t = clamp(t, 0, 1);
-    if (Math.abs(t - c.state) < .002) return;
-    c.state = t;
-    var off = c.len * (1 - t);
-    Array.prototype.forEach.call(c.paths, function (p) { p.style.strokeDashoffset = off; });
-    c.g.style.opacity = t > 0 ? 1 : 0;
-    var path = c.paths[1];
-    var at = path.getPointAtLength(c.len * t), back = path.getPointAtLength(Math.max(0, c.len * t - 2));
-    var angle = Math.atan2(at.y - back.y, at.x - back.x) * 180 / Math.PI + 90;
-    var push = t >= 1 ? 0 : 3; // the plug clicks into place
-    c.plug.setAttribute('transform', 'translate(' + at.x + ' ' + (at.y + push) + ') rotate(' + (t >= 1 ? 0 : angle) + ')');
-    if (c.plug0 && !c.plug0.hasAttribute('transform')) { // the far end is already plugged in
-      var s0 = path.getPointAtLength(0);
-      c.plug0.setAttribute('transform', 'translate(' + s0.x + ' ' + s0.y + ')');
-    }
-    var ledEl = c.led && rackEls.ledEls[c.led];
-    if (ledEl) {
-      ledEl.setAttribute('fill', t >= 1 ? leds[c.led].color : '#24303b');
-      ledEl.setAttribute('stroke', t >= 1 ? leds[c.led].color : 'none'); ledEl.setAttribute('stroke-opacity', '.3'); ledEl.setAttribute('stroke-width', '3.5');
-    }
-    if (c.extra.disks) {
-      Array.prototype.forEach.call(rack.querySelectorAll('[data-led^="' + c.extra.disks + '"]'), function (el) {
-        var id = el.getAttribute('data-led');
-        el.setAttribute('fill', t >= 1 ? leds[id].color : '#24303b');
-        el.setAttribute('stroke', t >= 1 ? leds[id].color : 'none'); el.setAttribute('stroke-opacity', '.3'); el.setAttribute('stroke-width', '3.5');
-      });
-    }
-    if (c.extra.ups && rackEls.ups) rackEls.ups.textContent = 'BATT ' + Math.round(t * 100) + '%';
-  }
 
   // ======================================================================
   // Scroll engine
@@ -574,10 +494,13 @@
   function frame(now) {
     requestAnimationFrame(frame);
     if (isClassic() || document.hidden) return;
-    // idle (no scroll, mouse settled, no packet on its way): skip the work
+    // idle (no scroll, mouse settled, no packet on its way): only the LEDs blink, a few times a second
     var moving = Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) > .002;
-    var busy = rackEls.wan && rackEls.wan.state >= 1 && current >= 5;
-    if (window.scrollY === lastY && window.innerWidth === lastW && !moving && !busy && current !== -1) return;
+    var busy = gl3 && wanIdx >= 0 && view.cables[wanIdx] >= 1 && current >= 5 && !reduceMotion.matches;
+    if (window.scrollY === lastY && window.innerWidth === lastW && !moving && !busy && current !== -1) {
+      if (gl3 && (now - lastDraw > 250 || RACK3D.dirty())) draw(now);
+      return;
+    }
     lastY = window.scrollY; lastW = window.innerWidth;
     var big = wide.matches;
     var still = reduceMotion.matches || !big; // no camera travel: small screens, reduced motion
@@ -595,12 +518,28 @@
     reveal();
     var max = document.documentElement.scrollHeight - window.innerHeight;
     if (bar) bar.style.width = (max > 0 ? window.scrollY / max * 100 : 0) + '%';
-    if (!rack) return;
+    sections.forEach(function (section, k) {
+      if (!linked[k] && s >= k + .25) {
+        linked[k] = true;
+        section.classList.add('is-linked');
+        navLinks.forEach(function (link) { if (link.getAttribute('href') === '#' + section.id) link.classList.add('is-linked'); });
+      }
+    });
+
+    // experiences: the packet follows the traceroute in the page (and on the fibre, below)
+    var q = 0;
+    if (trace) {
+      var r = trace.getBoundingClientRect();
+      q = clamp((window.innerHeight * .55 - r.top) / r.height, 0, 1);
+      var y = q * trace.clientHeight;
+      tracePacket.style.top = y.toFixed(1) + 'px';
+      hops.forEach(function (hop) { hop.classList.toggle('is-hit', reduceMotion.matches || y >= hop.offsetTop - 4); });
+    }
+    if (!gl3) return;
 
     // home is pinned: its own progress opens the door, explodes the rack, puts it back
     var hr = hero.getBoundingClientRect();
     var h = big ? clamp(-hr.top / Math.max(1, hr.height - window.innerHeight), 0, 1) : 1;
-    var door = still ? 1 : smooth(.04, .3, h);
     var explode = still ? 0 : smooth(.34, .56, h) * (1 - smooth(.76, .94, h));
     if (heroCaption) heroCaption.style.opacity = explode.toFixed(3);
 
@@ -610,76 +549,50 @@
     else key = lerpCam(CAM[i], CAM[Math.min(CAM.length - 1, i + 1)], smooth(.55, 1, f));
     cam.x += (cam.tx - cam.x) * .06;
     cam.y += (cam.ty - cam.y) * .06;
-    var tx = key.x * rackEls.sceneW;
-    var sc = key.s / ZOOM;
-    // close-ups: the big room planes would reach behind the camera, where
-    // browsers draw them torn or flickering; they are off screen anyway
-    world.classList.toggle('is-close', sc > .55);
-    var ty = (.5 - key.fy / H) * rackEls.h * sc;
-    world.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale3d(' + sc.toFixed(4) + ',' + sc.toFixed(4) + ',' + sc.toFixed(4) + ') rotateX(' +
-      (key.rx - (still ? 0 : cam.y * 3)).toFixed(2) + 'deg) rotateY(' + (key.ry + (still ? 0 : cam.x * 6)).toFixed(2) + 'deg)';
+    view.cam = { x: key.x, fy: key.fy, s: key.s, rx: key.rx - (still ? 0 : cam.y * 3), ry: key.ry + (still ? 0 : cam.x * 6) };
 
-    // the door swings open on its hinge
-    rackEls.door.style.transform = 'translateZ(calc(var(--rd) / 2 + 48px)) rotateY(' + (-90 * door).toFixed(1) + 'deg)'; // past 90 it would cut into the next rack
-    // once the tour starts the open door would stand between some camera angles and the rack: it fades away
-    rackEls.door.style.opacity = still ? 0 : (1 - smooth(.85, 1.2, s)).toFixed(3);
-    // exploded view: every layer slides out by its own depth
-    var dz = rackEls.w * .55;
-    var p5 = sectionProgress(sections[5]);
-    var drawer = still ? 0 : smooth(.02, .3, p5) * (1 - smooth(.97, 1, p5));
-    rackEls.layers.forEach(function (l) {
-      var z = explode * l.depth * dz + (l.el === rackEls.kvm ? drawer * rackEls.w * 1.1 : 0);
-      l.el.style.transform = 'translateZ(calc(var(--rd) / 2 + ' + (4 + z).toFixed(1) + 'px))';
-      l.el.classList.toggle('is-labelled', explode > .5);
-    });
-    rackEls.cablesLayer.style.opacity = explode > .02 ? 0 : 1;
-
+    // the door swings open on its hinge, then goes away once the tour starts
+    view.door = still ? 1 : smooth(.04, .3, h);
+    view.doorOpacity = still ? 0 : 1 - smooth(.85, 1.2, s);
+    view.explode = explode;
     // profile: the console drawer slides out, its screen lifts, the profile gets typed
-    var lid = still ? 0 : smooth(.25, .45, p5) * (1 - smooth(.97, 1, p5));
-    rackEls.lid.style.transform = 'rotateX(' + (lid * 100).toFixed(1) + 'deg)';
-    var typed = Math.round(SCREEN.length * smooth(.42, .85, p5));
-    if (rackEls.typed !== typed) { rackEls.typed = typed; rackEls.screen.textContent = SCREEN.slice(0, typed); }
+    var p5 = sectionProgress(sections[5]);
+    view.drawer = still ? 0 : smooth(.02, .3, p5) * (1 - smooth(.97, 1, p5));
+    view.lid = still ? 0 : smooth(.25, .45, p5) * (1 - smooth(.97, 1, p5));
+    view.screenText = SCREEN.slice(0, Math.round(SCREEN.length * smooth(.42, .85, p5)));
 
-    // cables of each section plug in as it arrives
-    cables.forEach(function (c) {
-      var t = !big ? 1 : still ? (s >= c.section - .3 ? 1 : 0) : clamp((s - c.section + .25) / .55, 0, 1);
-      setCable(c, clamp(t * 1.5 - (c.extra.order || 0) * .1, 0, 1));
+    // cables of each section plug in as it arrives; their LEDs light up when they click in
+    view.leds = {};
+    cables.forEach(function (c, k) {
+      var t = still ? (s >= c.section - .3 ? 1 : 0) : clamp((s - c.section + .25) / .55, 0, 1);
+      t = clamp(t * 1.5 - (c.extra.order || 0) * .1, 0, 1);
+      view.cables[k] = t;
+      if (t >= 1) c.ledIds.forEach(function (id) { view.leds[id] = true; });
     });
-    sections.forEach(function (section, k) {
-      if (!linked[k] && s >= k + .25) {
-        linked[k] = true;
-        section.classList.add('is-linked');
-        navLinks.forEach(function (link) { if (link.getAttribute('href') === '#' + section.id) link.classList.add('is-linked'); });
-      }
-    });
+    draw(now, q);
+  }
 
-    // experiences: the packet follows the traceroute, in the page and on the fibre
-    if (trace) {
-      var r = trace.getBoundingClientRect();
-      var q = clamp((window.innerHeight * .55 - r.top) / r.height, 0, 1);
-      var y = q * trace.clientHeight;
-      tracePacket.style.top = y.toFixed(1) + 'px';
-      hops.forEach(function (hop) { hop.classList.toggle('is-hit', reduceMotion.matches || y >= hop.offsetTop - 4); });
-      var route = rackEls.route;
-      if (route && route.state >= 1 && q > 0 && q < 1) {
-        var pt = route.paths[1].getPointAtLength(route.len * q);
-        rackEls.packet.setAttribute('cx', pt.x); rackEls.packet.setAttribute('cy', pt.y);
-        rackEls.packet.setAttribute('opacity', 1);
-      } else rackEls.packet.setAttribute('opacity', 0);
+  // packets: one on the uplink fibre (traceroute), and the WAN ones leaving for the Internet
+  var lastQ = 0;
+  function draw(now, q) {
+    if (q != null) lastQ = q;
+    view.time = now;
+    view.packets = [];
+    if (routeIdx >= 0 && view.cables[routeIdx] >= 1 && lastQ > 0 && lastQ < 1) {
+      var p = RACK3D.along(routeIdx, lastQ);
+      view.packets.push({ x: p.x, y: p.y, color: [.85, 1, 1] });
     }
-
-    // contact: once the WAN is plugged it rises from the roof to the cable tray,
-    // and packets keep leaving for the Internet
-    var wan = rackEls.wan;
-    var wanOn = wan && wan.state >= 1;
-    rackEls.riser.style.transform = 'translateZ(calc(var(--rd) * .2)) scaleY(' + (wan ? clamp(wan.state * 1.4 - .4, 0, 1) : 0).toFixed(3) + ')';
-    rackEls.riser.classList.toggle('is-on', wanOn && !reduceMotion.matches);
-    if (wanOn && !reduceMotion.matches) {
+    var wanT = wanIdx >= 0 ? view.cables[wanIdx] || 0 : 0;
+    view.riser = clamp(wanT * 1.4 - .4, 0, 1);
+    if (wanT >= 1 && !reduceMotion.matches) {
       var w = (now / 1400) % 1;
-      var p2 = wan.paths[1].getPointAtLength(wan.len * Math.min(1, w * 2));
-      rackEls.wanPacket.setAttribute('cx', p2.x); rackEls.wanPacket.setAttribute('cy', p2.y);
-      rackEls.wanPacket.setAttribute('opacity', w < .5 ? 1 : 0);
-    } else rackEls.wanPacket.setAttribute('opacity', 0);
+      if (w < .5) {
+        var p2 = RACK3D.along(wanIdx, w * 2);
+        view.packets.push({ x: p2.x, y: p2.y, color: [1, .9, .55] });
+      } else view.packets.push({ x: ports.entry.x, y: -(w - .5) * 2 * RACK3D.trayHeight(), z: RACK3D.depth() * .2, color: [1, .9, .55] });
+    }
+    RACK3D.frame(view);
+    lastDraw = now;
   }
 
   // ---------- text reveals and counters ----------
@@ -720,7 +633,6 @@
   }
   function syncHeaderHeight() {
     root.style.setProperty('--header-h', header.offsetHeight + 'px');
-    sizeRack();
   }
 
   function setClassic(on) {
@@ -756,7 +668,7 @@
   });
 
   window.addEventListener('resize', syncHeaderHeight);
-  if (wide.addEventListener) wide.addEventListener('change', syncHeaderHeight);
+  if (wide.addEventListener) wide.addEventListener('change', function () { syncHeaderHeight(); startScene(); });
 
   setClassic(/[?&]classique\b/.test(location.search) || readPref());
   requestAnimationFrame(frame);

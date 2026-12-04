@@ -27,15 +27,15 @@ Contact : **lien vers le profil GitHub uniquement** (texte explicite, ex. « Voi
 
 - **Site 100 % statique** : aucun backend, aucune étape de build, aucun Node/npm, **aucune dépendance externe** (pas de CDN, pas de webfont, pas d'image à télécharger pour la scène). On sert le dossier et ça marche.
 - **HTML5** écrit à la main, **CSS local** dans `css/style.css` (variables de thème dans `:root`). Pas de framework JS ni CSS.
-- **JavaScript** dans `js/app.js`, chargé avec `defer`, en **amélioration progressive** : sans JS, la page est un CV complet qui défile ; le lien PDF fonctionne. Le contenu ne dépend jamais du script. Le script :
-  - dessine la **baie réseau** et l'allée de datacenter (SVG dans de la 3D CSS, décoratif, `aria-hidden`) ;
-  - pilote tout au **scroll** (boucle `requestAnimationFrame`, pas d'`IntersectionObserver`, peu fiable dans une page 3D) : caméra, câbles qui se branchent, paquets, tiroir console, révélations de texte, compteurs ;
+- **JavaScript** dans `js/rack3d.js` puis `js/app.js`, chargés avec `defer`, en **amélioration progressive** : sans JS, la page est un CV complet qui défile ; le lien PDF fonctionne. Le contenu ne dépend jamais du script.
+  - `js/app.js` dessine les façades de la **baie réseau** en SVG, définit câbles, couches et caméra, et pilote tout au **scroll** (boucle `requestAnimationFrame`) : caméra, câbles qui se branchent, paquets, tiroir console, révélations de texte, compteurs ;
+  - `js/rack3d.js` est un **moteur WebGL2 écrit à la main** (aucune bibliothèque) qui affiche l'allée de datacenter dans un `canvas` décoratif (`aria-hidden`) ;
   - gère la bascule « CV classique » (`html.classic`, mémorisée dans `localStorage`, forcée par `?classique`, imposée à l'impression) et ouvre alors tous les projets (`details`).
 - **Export PDF** : `cv-olivier-dutoit.pdf` est généré depuis la vue classique (voir « Régénérer le PDF »). Le régénérer et le commiter à chaque modification du contenu.
 
 ### Organisation du CSS
 
-- `css/style.css` est le seul fichier de style, dans cet ordre : variables `:root`, base, en-tête, mise en page, blocs et composants par section, scène datacenter (baie, portes, sol, tiroir), animations des LED, points de rupture, couche JS (`.js`), vue classique (`html.classic`), préférences (`prefers-reduced-motion`, `forced-colors`), impression.
+- `css/style.css` est le seul fichier de style, dans cet ordre : variables `:root`, base, en-tête, mise en page, blocs et composants par section, scène datacenter (`canvas`, image de repli, étiquettes de la vue éclatée), points de rupture, couche JS (`.js`), vue classique (`html.classic`), préférences (`prefers-reduced-motion`, `forced-colors`), impression.
 - Toute couleur de composant passe par une variable. Exceptions assumées : les matériels dessinés (métal, LED, câbles) et le fond de la scène.
 - La vue classique et `@media print` doivent rester fonctionnelles : CV sur une colonne, sans décor.
 
@@ -45,7 +45,8 @@ Contact : **lien vers le profil GitHub uniquement** (texte explicite, ex. « Voi
 .
 ├─ index.html            # la page (seule page du site)
 ├─ css/style.css         # thème, composants, scène, vue classique, impression
-├─ js/app.js             # baie 3D, scroll, câbles, vue classique (amélioration progressive)
+├─ js/rack3d.js          # moteur WebGL2 de la scène (textures, caméra, câbles, LED)
+├─ js/app.js             # façades SVG, scroll, câbles, vue classique (amélioration progressive)
 ├─ cv-olivier-dutoit.pdf # export PDF généré depuis la vue classique
 ├─ cv_base.md            # contenu source
 ├─ grille_evaluation.md  # grille de notation du sujet
@@ -101,25 +102,26 @@ Inspiration d'animation : les sites « scrollytelling » (objet 3D épinglé qui
 
 La vue classique force un thème clair.
 
-### La baie (`js/app.js`)
+### La baie (`js/app.js` + `js/rack3d.js`)
 
-- **Baie 42U, 600 mm** : coordonnées SVG `x` de -40 à 520 (montants du châssis 40 de chaque côté, zone 19 pouces de 0 à 480), 1U = 44. Profondeur `--rd` = 1,8 × largeur. Façades dessinées en SVG avec un catalogue de fonctions (`firewall`, `patchPanel`, `switchUnit`, `server`, `storage`, `kvm`, `ups`, `pdu`, `blank`, `brush`, `cableEntry`) : vis, oreilles, poignées, baies de disques, grilles hexagonales, étiquettes d'inventaire.
-- **Matières sans fichier** : un grain de métal brossé est généré une fois dans un `canvas` (`--grain`, motif `pBrush`) ; dégradés, reflets et grilles font le reste.
-- **Couches** (`LAYERS`) : la façade est découpée en tranches (`.ulayer`) qui avancent séparément pour la vue éclatée et le tiroir console.
+- **Baie 42U, 600 mm** : coordonnées SVG `x` de -40 à 520 (montants du châssis 40 de chaque côté, zone 19 pouces de 0 à 480), 1U = 44. Profondeur 1,78 × largeur (armoire 600 × 1070 mm). Unités du monde 3D = unités SVG (y vers le haut, z vers l'allée). Façades dessinées en SVG avec un catalogue de fonctions (`firewall`, `patchPanel`, `switchUnit`, `server`, `storage`, `kvm`, `ups`, `pdu`, `blank`, `brush`, `cableEntry`) : vis, oreilles, poignées, baies de disques, grilles hexagonales, étiquettes d'inventaire.
+- **Matières sans fichier** : un grain de métal brossé est généré une fois dans un `canvas` (motif `pBrush`) ; dégradés, reflets et grilles font le reste. Sol, chemin de câbles et tôles sont procéduraux dans le shader.
+- **Textures** : les SVG (cadre, équipements, goulottes, baies voisines) sont rastérisés **un par un** en textures (4096 px de haut au plus, mipmaps) pour ne jamais figer la page au chargement.
+- **Couches** (`LAYERS`) : la texture des équipements est découpée en tranches qui avancent séparément (vue éclatée, tiroir console). Chaque équipement a un **châssis en volume** derrière sa façade (`boxes` : profondeur propre, serveurs profonds, panneaux fins), visible quand il sort.
 - **Câbles** (`defineCables`) : un câble appartient à une section et se branche pendant qu'elle arrive (tracé qui s'allonge, prise qui s'enclenche, LED du port qui s'allume) :
   - Compétences : 6 cordons, un par famille (même couleur que la carte), du panneau de brassage au switch ;
   - Expériences : fibre montante switch → pare-feu, sur laquelle court le paquet ;
   - Projets : les **10 serveurs** (un par projet, `srv-01` à `srv-10`) et le NAS rejoignent le switch par le passe-câbles de droite ;
   - Formation : alimentation, onduleur → PDU → machines ;
   - Contact : fibre WAN qui monte par l'entrée de câbles vers le chemin de câbles, des paquets partent en continu.
-- **Baie propre** (`route`, `ductsSVG`) : les câbles suivent des trajets droits à coins arrondis, passent dans les guide-câbles horizontaux (U4, U6) et dans les **goulottes à doigts** de chaque côté (calque `.rack-ducts`, devant les câbles, derrière la porte) ; aucun câble ne traverse le cadre. Une prise est dessinée aux deux bouts (`start`). La fibre WAN entre dans le passe-câbles à brosse (U1) et ressort du toit jusqu'au chemin de câbles (`.rack-riser`).
-- **Performance (à préserver)** : les LED de la baie sont fixes (un clignotement dans le SVG redessine tout le calque agrandi) et leur halo est un trait translucide, pas un filtre de flou ; pas de `backdrop-filter` au-dessus de la scène ; la boucle d'animation ne fait rien tant que ni le scroll ni la souris ne bougent (sauf paquets WAN en fin de page) ; sol et chemin de câbles bornés à 9000 px.
-- **Netteté** : un calque 3D est rastérisé à sa taille de mise en page ; la scène est donc construite `ZOOM` (2,4) fois plus grande et la caméra la réduit (`scale3d`). Les tailles en px du CSS de la scène tiennent compte de ce facteur.
+- **Baie propre** (`route`, `ductsSVG`) : les câbles suivent des trajets droits à coins arrondis, passent dans les guide-câbles horizontaux (U4, U6) et dans les **goulottes à doigts** de chaque côté (dessinées devant les câbles, derrière la porte) ; aucun câble ne traverse le cadre. Les câbles sont des rubans en vrai 3D échantillonnés sur les tracés SVG ; une prise est dessinée aux deux bouts (`start`). La fibre WAN entre dans le passe-câbles à brosse (U1) et ressort du toit jusqu'au chemin de câbles.
+- **Doit marcher sur tous les PC** (à préserver) : pas de WebGL2 ou rendu logiciel sans GPU (`failIfMajorPerformanceCaveat`) → image plate de la baie câblée ; résolution adaptative (densité de pixels ≤ 1,5, baissée si les images arrivent à moins de ~22 i/s, puis repli sur l'image) ; au repos, seules les LED clignotent, redessinées 4 fois par seconde ; pas de `backdrop-filter` au-dessus de la scène.
+- **Profondeur** : un vrai tampon de profondeur ; la façade, les câbles (+5), les goulottes (+9) et la porte (+14) sont séparés en z, jamais coplanaires. La porte perforée est mélangée (alpha), pas découpée.
 - **Caméra** (`CAM`) : une position par section (`x` sur l'écran, hauteur visée `fy`, zoom `s`, angles), interpolée en fin de section, plus une légère parallaxe à la souris.
 - **Accueil épinglé** (`.hero-pin`, 300vh) : la porte perforée s'ouvre, puis **vue éclatée** des couches avec leurs étiquettes et la légende « Chaque U compte. », puis la baie se remonte et la visite commence. La porte s'efface ensuite.
-- **Tiroir console** (Profil) : le tiroir KVM sort sur sa profondeur, l'écran se relève, le profil s'y tape au fil du scroll.
+- **Tiroir console** (Profil) : le tiroir KVM sort entièrement de la baie (l'écran se relève devant, jamais à travers les serveurs), le profil s'y tape au fil du scroll.
 - **Allée** : sol technique (dalles perforées de l'allée froide), chemin de câbles, et cinq **baies voisines qui ont chacune leur configuration** (`NEIGHBOURS` : stockage, à moitié vide, un seul serveur, calcul, réseau). Leurs LED sont fixes, certaines éteintes. Portes perforées : on voit le matériel au travers.
-- **Accessibilité** : la scène est `aria-hidden` ; un clic sur un équipement mène à sa section (souris seulement, la nav suffit au clavier).
+- **Accessibilité** : la scène est `aria-hidden` ; un clic sur un équipement mène à sa section (lancer de rayon sur la façade, `sectionOfU` ; souris seulement, la nav suffit au clavier).
 
 ### Typographie
 
@@ -134,7 +136,7 @@ Police système sans-serif ; grand titre d'accroche en graisse 800 avec un mot e
 
 ### Responsive
 
-Mobile-first, aucun scroll horizontal. < 1100 px : la baie est une image fixe en haut de page, entièrement câblée, sans caméra ; le CV défile dessous. ≥ 1100 px : allée plein écran derrière le CV (colonne de 600 px à gauche, assombrie pour la lisibilité), en-tête flottant en pilule.
+Mobile-first, aucun scroll horizontal. < 1100 px : la baie est une image fixe en haut de page, entièrement câblée, sans WebGL (plus léger) ; le CV défile dessous. ≥ 1100 px : allée en WebGL plein écran derrière le CV (colonne de 600 px à gauche, assombrie pour la lisibilité), en-tête flottant en pilule.
 
 ## Validation avant livraison
 

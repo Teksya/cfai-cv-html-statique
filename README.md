@@ -8,7 +8,7 @@ CV en ligne sur une seule page HTML : le CV d'un futur administrateur réseaux e
 
 - HTML5 sémantique, écrit à la main
 - CSS local uniquement (`css/style.css`) : aucune dépendance externe, aucun build, aucun backend, aucune webfont, aucune image
-- JavaScript vanilla en amélioration progressive (`js/app.js`) : la baie est dessinée en SVG et mise en volume en 3D CSS
+- JavaScript vanilla en amélioration progressive : la baie est dessinée en SVG (`js/app.js`) et affichée par un moteur WebGL2 écrit à la main (`js/rack3d.js`, sans bibliothèque) ; sans WebGL2 ou sur un PC trop lent, une image de la baie câblée prend le relais
 
 ## Concept
 
@@ -39,7 +39,8 @@ Puis ouvrir http://localhost:8000. La commande pour régénérer le PDF est dans
 ```
 index.html            page unique
 css/style.css         thème, composants, vue classique, impression
-js/app.js             baie 3D, scroll, câbles, vue classique
+js/rack3d.js          moteur WebGL2 de la scène
+js/app.js             façades SVG, scroll, câbles, vue classique
 cv-olivier-dutoit.pdf export PDF du CV
 robots.txt, sitemap.xml référencement
 cv_base.md            contenu source du CV

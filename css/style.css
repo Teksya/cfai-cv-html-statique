@@ -110,6 +110,7 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
   width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok);
   animation: blink 2.4s steps(1) infinite;
 }
+@keyframes blink { 50% { opacity: .25; } }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-name { font-weight: 700; }
 .brand-sub { font: .8125rem var(--mono); color: var(--ink-muted); }
@@ -292,163 +293,19 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 .footer-links a:hover { border-color: var(--accent); }
 .footer-meta { color: var(--ink-muted); }
 
-/* ---------- Datacenter scene (drawn by app.js) ----------
-   .rack-scene (perspective) > .world (camera) > raised floor, cable tray,
-   neighbour racks with closed doors, and our rack: frame, device layers
-   (they slide out in the exploded view), cables, door. */
-.rack-scene { position: relative; perspective: 1900px; perspective-origin: 50% 42%; overflow: hidden; }
-.world {
-  position: absolute; left: 50%; top: 50%;
-  width: var(--rw); height: var(--rh); margin: calc(var(--rh) / -2) 0 0 calc(var(--rw) / -2);
-  transform-style: preserve-3d; will-change: transform;
-}
-.rack, .nrack { position: absolute; inset: 0; transform-style: preserve-3d; }
-.nrack { transform: translateX(calc(var(--k) * var(--rw) * 1.04)); }
-.rack text { font-family: var(--mono); }
-.rack-defs { position: absolute; width: 0; height: 0; }
-.rack-face { position: absolute; inset: 0; }
-.rack-front { transform: translateZ(calc(var(--rd) / 2 - 6px)); }
-.rack-front svg, .ulayer svg, .rack-cables svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.rack-back { transform: translateZ(calc(var(--rd) / -2)); background: #05080b; }
-.rack-side {
-  position: absolute; top: 0; width: var(--rd); height: 100%;
-  background:
-    var(--grain) 0 0 / 160px 48px,
-    linear-gradient(90deg, transparent 0 49.6%, rgba(0, 0, 0, .6) 49.6% 50.4%, transparent 50.4%),
-    linear-gradient(90deg, #0e1419, #1d262f 55%, #12181e);
-  background-blend-mode: soft-light, normal, normal;
-}
-.rack-left { left: calc(var(--rd) / -2); transform: rotateY(-90deg); }
-.rack-right { right: calc(var(--rd) / -2); transform: rotateY(90deg); }
-.rack-top { position: absolute; left: 0; width: 100%; height: var(--rd); background: linear-gradient(#202a35, #10161c); }
-.rack-top { top: calc(var(--rd) / -2); transform: rotateX(90deg); }
-
-/* one horizontal slice of devices: moves on its own in depth */
-.ulayer { position: absolute; left: 0; right: 0; transform-style: preserve-3d; transform: translateZ(calc(var(--rd) / 2 + 4px)); }
+/* ---------- Datacenter scene ----------
+   js/rack3d.js draws the room in a WebGL canvas; small screens (or no WebGL2)
+   get a flat picture of the cabled rack. Labels of the exploded view are HTML. */
+.rack-scene { position: relative; overflow: hidden; }
+.rack-canvas, .rack-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.rack-img { object-fit: contain; }
+.rack-canvas[hidden], .rack-img[hidden] { display: none; }
 .ulabel {
-  position: absolute; left: 102%; top: 50%; transform: translateY(-50%); white-space: nowrap;
-  padding: 7px 18px; border-radius: 8px; font: 600 26px/1.3 var(--mono); color: var(--ink);
+  position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none;
+  padding: 5px 12px 5px 14px; border-radius: 8px; font: 600 .875rem/1.3 var(--mono); color: var(--ink);
   background: rgba(21, 29, 39, .92); border: 1px solid var(--c-fiber); opacity: 0; transition: opacity .3s;
 }
-.ulabel::before { content: ""; position: absolute; right: 100%; top: 50%; width: 44px; height: 2px; background: var(--c-fiber); }
-.ulayer.is-labelled .ulabel { opacity: 1; }
-.rack-cables { position: absolute; inset: 0; transform: translateZ(calc(var(--rd) / 2 + 26px)); pointer-events: none; transition: opacity .3s; }
-/* finger ducts: over the cables, under the door */
-.rack-ducts { position: absolute; inset: 0; transform: translateZ(calc(var(--rd) / 2 + 36px)); pointer-events: none; }
-.rack-ducts svg { display: block; width: 100%; height: 100%; }
-/* the WAN fibre, rising from the roof to the cable tray */
-.rack-riser {
-  position: absolute; top: -14%; height: 14%; width: 14px; margin-left: -7px; transform-origin: 50% 100%;
-  transform: translateZ(calc(var(--rd) * .2)) scaleY(0);
-  background: linear-gradient(90deg, #8a6a14, #e3b341 45%, #fff1b8 55%, #b88d1f); border-radius: 7px;
-  box-shadow: 0 0 14px rgba(227, 179, 65, .35);
-}
-.rack-riser span {
-  position: absolute; left: 50%; bottom: 0; width: 26px; height: 26px; margin: 0 0 -13px -13px; border-radius: 50%;
-  background: #fff8d6; box-shadow: 0 0 22px 8px rgba(255, 236, 170, .8); opacity: 0;
-}
-.rack-riser.is-on span { animation: rise 1.4s linear infinite; }
-@keyframes rise { 0%, 49% { opacity: 0; transform: translateY(0); } 50% { opacity: 1; transform: translateY(0); } 100% { opacity: 1; transform: translateY(calc(var(--rh) * -.14)); } }
-
-/* perforated front door: you can see the equipment through it; hinged on the left */
-.rack-door {
-  position: absolute; inset: -.6% -1%; transform-origin: 0 50%;
-  transform: translateZ(calc(var(--rd) / 2 + 48px));
-  border-radius: 8px; border: 4px solid #0d1115;
-  background:
-    linear-gradient(100deg, rgba(255, 255, 255, .07), transparent 35%, rgba(255, 255, 255, .03) 70%, transparent),
-    radial-gradient(circle, transparent 0 3.9px, #1f262e 5px) 0 0 / 12px 12px;
-  box-shadow: inset 0 0 0 22px #1a2027, inset 0 0 0 24px #2b343e, inset 0 0 90px rgba(0, 0, 0, .5), 0 0 0 2px #000;
-}
-/* hinge pins on the left edge */
-.rack-door::before {
-  content: ""; position: absolute; left: -7px; top: 10%; bottom: 10%; width: 9px;
-  background: linear-gradient(#5f6c79 0 4%, transparent 4% 96%, #5f6c79 96%);
-}
-.door-handle { /* swing handle with its key lock */
-  position: absolute; right: 5%; top: 44%; width: 4.5%; height: 12%; border-radius: 4px;
-  background: linear-gradient(90deg, #8a96a3, #4b5663 60%, #2b3540); box-shadow: 0 3px 8px #000, inset 0 0 0 1px #11161b;
-}
-.door-handle::after {
-  content: ""; position: absolute; left: 50%; top: 18%; width: 46%; aspect-ratio: 1; margin-left: -23%;
-  border-radius: 50%; background: radial-gradient(circle, #11161b 0 25%, #c8a24a 30% 60%, #6b5523 65%);
-}
-/* a few LEDs glowing through the perforations of closed racks */
-.door-leds {
-  position: absolute; inset: 8% 14%;
-  background:
-    radial-gradient(circle, rgba(63, 210, 122, .9) 0 1.5px, transparent 2.5px) 0 0 / 23px 31px,
-    radial-gradient(circle, rgba(57, 197, 207, .7) 0 1.5px, transparent 2.5px) 11px 17px / 37px 43px;
-  animation: blink 3.1s steps(1) infinite;
-  opacity: .7;
-}
-.door-leds { display: none; }
-
-/* raised floor and the cable tray over the row */
-.dc-floor {
-  position: absolute; left: 50%; width: 7000px; height: 5000px; margin-left: -3500px;
-  top: calc(var(--rh) - 2500px); transform: translateY(8px) rotateX(90deg); /* a little under the racks */
-  background:
-    radial-gradient(ellipse at 50% 50%, transparent 8%, rgba(11, 15, 20, .97) 36%),
-    linear-gradient(rgba(0, 0, 0, .65) 4px, transparent 4px) 0 0 / 360px 360px,
-    linear-gradient(90deg, rgba(0, 0, 0, .65) 4px, transparent 4px) 0 0 / 360px 360px,
-    linear-gradient(rgba(255, 255, 255, .06) 2px, transparent 2px) 0 4px / 360px 360px,
-    var(--grain) 0 0 / 720px 216px,
-    linear-gradient(#2e363f, #242b33);
-  background-blend-mode: normal, normal, normal, normal, soft-light, normal;
-}
-.world.is-close .dc-floor, .world.is-close .dc-cold, .world.is-close .dc-tray { visibility: hidden; }
-.dc-cold { /* perforated tiles of the cold aisle, in front of the row */
-  position: absolute; left: 50%; width: 7000px; margin-left: -3500px; top: calc(var(--rh) - 360px); height: 720px;
-  transform: translateY(4px) translateZ(calc(var(--rd) / 2 + 384px)) rotateX(90deg); /* between floor and racks */
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, .7) 4px, transparent 4px) 0 0 / 360px 360px,
-    linear-gradient(rgba(0, 0, 0, .7) 4px, transparent 4px) 0 0 / 360px 360px,
-    radial-gradient(circle, rgba(0, 0, 0, .8) 0 5.8px, transparent 7px) 0 0 / 22px 22px,
-    var(--grain) 0 0 / 380px 114px,
-    linear-gradient(#3a434d, #2d353e);
-  background-blend-mode: normal, normal, normal, soft-light, normal;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
-}
-.dc-tray {
-  position: absolute; left: 50%; width: 7000px; margin-left: -3500px; top: -14%; height: 62px;
-  transform: translateZ(calc(var(--rd) * .2));
-  background:
-    linear-gradient(90deg, transparent 0 110px, #4b5866 110px 120px) 0 0 / 120px 100%,
-    linear-gradient(transparent 0 30%, #e3b341 30% 70%, transparent 70%);
-  border-top: 7px solid #4b5866; border-bottom: 7px solid #4b5866;
-  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .8);
-}
-
-/* the console drawer of U12: deck pulled out, screen lifted */
-.kvm-deck {
-  position: absolute; left: 10%; right: 10%; top: 0; height: calc(var(--rd) * .55);
-  transform-origin: 50% 0; transform: rotateX(-90deg); transform-style: preserve-3d;
-  background: linear-gradient(#2b3540, #1a2129); border: 1px solid #3a4552;
-}
-.kvm-keys {
-  position: absolute; left: 8%; right: 8%; bottom: 8%; height: 46%; border-radius: 3px;
-  background:
-    linear-gradient(90deg, transparent 0 1px, #05080b 1px) 0 0 / 7.4% 22% ,
-    #0d1218;
-  box-shadow: inset 0 0 0 2px #0a0e12;
-}
-.kvm-lid {
-  position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--rw) * .62);
-  transform-origin: 50% 100%; transform-style: preserve-3d;
-}
-.kvm-back, .kvm-screen { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 3px; }
-.kvm-back { background: linear-gradient(#26303a, #161c23); transform: rotateY(180deg); border: 2px solid #3a4552; }
-.kvm-screen {
-  border: 14px solid #1a2129; background: #020406; overflow: hidden;
-  box-shadow: inset 0 0 22px rgba(63, 210, 122, .18);
-}
-.kvm-screen pre {
-  margin: 0; padding: 18px; font: 24px/1.4 var(--mono); color: var(--ok); white-space: pre;
-  text-shadow: 0 0 6px rgba(63, 210, 122, .6);
-  transform: rotate(180deg) scaleX(-1); /* the lid is mounted upside down on its hinge */
-}
+.ulabel::before { content: ""; position: absolute; right: 100%; top: 50%; width: 24px; height: 2px; background: var(--c-fiber); }
 
 .rack-log {
   margin: 12px auto 0; max-width: 520px; padding: 8px 12px; border-radius: var(--radius);
@@ -456,11 +313,6 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .rack-log::before { content: "> "; color: var(--ink-muted); }
-
-/* LED animations inside the rack SVG */
-@keyframes blink { 50% { opacity: .25; } }
-@keyframes flick { 0%, 100% { opacity: 1; } 30% { opacity: .2; } 34% { opacity: 1; } 70% { opacity: .5; } }
-/* LEDs inside the rack stay steady: a blink would redraw the whole (large) rack layer */
 
 /* ---------- Breakpoints ---------- */
 @media (min-width: 640px) {
@@ -493,6 +345,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
     display: block; position: fixed; z-index: 0; left: 0; right: 0; bottom: 0; top: 0;
   }
   .js .rack-scene { position: absolute; inset: 0; }
+  .js .rack-img { top: 14vh; height: 78vh; object-position: 80% 50%; } /* no 3D: the rack stands right of the CV */
   /* keep the text column readable over the room */
   .js .rack-col::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
