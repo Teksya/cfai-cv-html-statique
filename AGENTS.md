@@ -25,41 +25,51 @@ Contact : **lien vers le profil GitHub uniquement** (texte explicite, ex. « Voi
 
 ## Stack et environnement
 
-- **Site 100 % statique** : aucun backend, aucune étape de build, aucun Node/npm, **aucune dépendance externe** (pas de CDN). On ouvre `index.html` dans le navigateur et ça marche.
-- **HTML5** écrit à la main, **CSS local** dans `css/style.css` : variables de thème, composants, et une petite section « Utilitaires » (`flex`, `grid`, `gap-2`, `mt-4`, `text-xl`, `sm:grid-cols-2`…) reprise de la nomenclature Tailwind pour rester lisible. Tailwind lui-même n'est plus chargé : le Play CDN pesait ≈ 400 ko de JS et plombait PageSpeed.
-- Pas de framework JS ni CSS.
-- JavaScript dans `js/app.js`, chargé avec `defer`, en **amélioration progressive** : il gère le bureau interactif (ouvrir/fermer/réduire/agrandir/déplacer les fenêtres, panneau, menu du lanceur, horloge, easter eggs). Sans JS, toutes les fenêtres sont affichées empilées et le site reste complet et lisible. Toute nouvelle fonctionnalité JS doit respecter ce principe : le contenu ne dépend jamais du script.
-- Écran de démarrage (`#boot`) : affiché par JS à chaque chargement, jamais si `prefers-reduced-motion` ; lignes de boot puis splash avec anneau et barre, ≈ 3 s, passable d'une touche ou d'un clic (pas de bouton), focus rendu à la fenêtre active à la fin. Aucun logo ni nom de distribution.
-- Easter eggs : ils doivent rester inoffensifs, fermables au clavier (n'importe quelle touche ou clic, avec retour du focus), présentés comme des `role="dialog"` focusables, sans texte ni visuel de marque. Existants : terminal interactif (`#terminal`, commandes dans `termCommands` de `app.js`, le contenu des `cat` est lu dans le DOM des fenêtres, jamais dupliqué), notifications (`notify()` : `role="status"`, auto-fermeture 9 s mise en pause au survol/focus, bouton Fermer, Échap), kernel panic (Konami ou `panic`), « Quitter la session », `rm -rf /` qui fait disparaître puis restaurer les icônes. Une nouvelle commande de terminal s'ajoute dans `termCommands` et dans le texte de `help`.
-- Police système (pas de webfont) sauf décision contraire.
+- **Site 100 % statique** : aucun backend, aucune étape de build, aucun Node/npm, **aucune dépendance externe** (pas de CDN, pas de webfont, pas d'image à télécharger pour la scène). On sert le dossier et ça marche.
+- **HTML5** écrit à la main, **CSS local** dans `css/style.css` (variables de thème dans `:root`). Pas de framework JS ni CSS.
+- **JavaScript** dans `js/rack3d.js` puis `js/app.js`, chargés avec `defer`, en **amélioration progressive** : sans JS, la page est un CV complet qui défile ; le lien PDF fonctionne. Le contenu ne dépend jamais du script.
+  - `js/app.js` dessine les façades de la **baie réseau** en SVG, définit câbles, couches et caméra, et pilote tout au **scroll** (boucle `requestAnimationFrame`) : caméra, câbles qui se branchent, paquets, tiroir console, révélations de texte, compteurs ;
+  - `js/rack3d.js` est un **moteur WebGL2 écrit à la main** (aucune bibliothèque) qui affiche l'allée de datacenter dans un `canvas` décoratif (`aria-hidden`) ;
+  - gère la bascule « CV classique » (`html.classic`, mémorisée dans `localStorage`, forcée par `?classique`, imposée à l'impression) et ouvre alors tous les projets (`details`).
+- **Export PDF** : `cv-olivier-dutoit.pdf` est généré depuis la vue classique (voir « Régénérer le PDF »). Le régénérer et le commiter à chaque modification du contenu.
 
 ### Organisation du CSS
 
-- `css/style.css` est le seul fichier de style, dans cet ordre : variables `:root` (+ surcharge thème sombre), base, utilitaires, bureau, fenêtres, boutons, panneau, lanceur, écrans plein écran, démarrage, mode interactif `.js`, préférences d'accessibilité (`prefers-reduced-transparency`, `forced-colors`), impression.
-- Un utilitaire n'est ajouté que s'il est utilisé au moins deux fois ; sinon, écrire une règle sur le composant.
-- Toute couleur passe par une variable : jamais de code couleur en dur dans une règle de composant (sauf les pastilles `badge-*` et le terminal).
-- `@media print` doit rester fonctionnel : le CV s'imprime en une colonne, sans bureau ni panneau.
+- `css/style.css` est le seul fichier de style, dans cet ordre : variables `:root`, base, en-tête, mise en page, blocs et composants par section, scène datacenter (`canvas`, image de repli, étiquettes de la vue éclatée), points de rupture, couche JS (`.js`), vue classique (`html.classic`), préférences (`prefers-reduced-motion`, `forced-colors`), impression.
+- Toute couleur de composant passe par une variable. Exceptions assumées : les matériels dessinés (métal, LED, câbles) et le fond de la scène.
+- La vue classique et `@media print` doivent rester fonctionnelles : CV sur une colonne, sans décor.
 
 ### Arborescence
 
 ```
 .
-├─ index.html          # la page (seule page du site)
-├─ css/
-│  └─ style.css        # variables de thème, utilitaires, composants (CSS ordinaire)
-├─ js/
-│  └─ app.js           # bureau interactif (amélioration progressive)
-├─ img/                # images optimisées (WebP/AVIF, ≤ 150–300 ko)
-├─ cv_base.md          # contenu source
-├─ grille_evaluation.md # grille de notation du sujet
+├─ index.html            # la page (seule page du site)
+├─ css/style.css         # thème, composants, scène, vue classique, impression
+├─ js/rack3d.js          # moteur WebGL2 de la scène (textures, caméra, câbles, LED)
+├─ js/app.js             # façades SVG, scroll, câbles, vue classique (amélioration progressive)
+├─ cv-olivier-dutoit.pdf # export PDF généré depuis la vue classique
+├─ cv_base.md            # contenu source
+├─ grille_evaluation.md  # grille de notation du sujet
+├─ robots.txt
+├─ sitemap.xml
 ├─ AGENTS.md
-├─ CLAUDE.md           # charge AGENTS.md
-└─ README.md           # consignes + section « Auto-évaluation »
+├─ CLAUDE.md             # charge AGENTS.md
+└─ README.md             # consignes + section « Auto-évaluation »
 ```
 
 ### Tester en local
 
-Ouvrir `index.html` directement, ou servir le dossier (`python -m http.server 8000`) pour tester comme en ligne. Aucune commande de build.
+Servir le dossier (`python -m http.server 8000`) puis ouvrir http://localhost:8000. Aucune commande de build.
+
+### Régénérer le PDF
+
+Serveur local lancé, depuis la racine du dépôt (PowerShell) :
+
+```powershell
+& "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu --no-pdf-header-footer --virtual-time-budget=3000 --print-to-pdf="$PWD\cv-olivier-dutoit.pdf" "http://localhost:8000/?classique"
+```
+
+Vérifier ensuite que le PDF ne contient ni e-mail, ni téléphone, ni adresse.
 
 ## Règles HTML
 
@@ -72,69 +82,61 @@ Ouvrir `index.html` directement, ou servir le dossier (`python -m http.server 80
 - Liens : textes explicites (jamais « cliquez ici »), `rel="noopener noreferrer"` sur les `target="_blank"`.
 - Indentation 2 espaces, attributs entre guillemets doubles, HTML valide W3C.
 
-## Direction artistique : bureau Linux moderne (inspiré de Kubuntu / KDE Plasma)
+## Direction artistique : une baie réseau dans une allée de datacenter
 
-Le site imite un bureau Linux contemporain à la manière de Kubuntu : fond d'écran clair aux formes abstraites, panneau sombre en bas avec lanceur d'applications, fenêtres plates aux coins légèrement arrondis avec barre de titre claire. Chaque section du CV est une **application** ouverte dans sa fenêtre. Le rendu doit être immédiatement reconnaissable, mais rester un CV lisible et sérieux : le bureau est le décor, pas le message.
+Le CV d'un futur administrateur réseaux et systèmes est **câblé dans une baie**. Sur grand écran, une allée de datacenter occupe toute la fenêtre derrière le CV ; la baie du CV est au premier plan, à droite. Chaque section branche ses câbles au scroll et la caméra se place sur l'équipement concerné. Le décor est réaliste mais reste un décor : le texte du CV est toujours du HTML lisible, au-dessus.
 
-### Palette (déclarée dans `:root` de `css/style.css`)
+Inspiration d'animation : les sites « scrollytelling » (objet 3D épinglé qui se transforme avec le défilement, grosse typographie avec un mot en italique coloré, textes qui apparaissent, compteurs). Rien n'est copié : formes, textes et code sont originaux.
 
-Thème **clair** type Breeze/Plasma 6 : fenêtres claires dont la barre de titre se fond dans la fenêtre (même couleur, pas de séparateur), panneau, lanceur et notifications en **verre clair translucide** (flou d'arrière-plan). En thème sombre, le verre devient sombre (`rgba(27,30,32,.72)`). Les libellés d'icônes du bureau suivent `--color-icon-label` : sombres sur le fond clair, blancs avec ombre sur le fond sombre ; le fond d'écran clair doit rester pâle (≥ 7:1 avec `#232629`).
+### Palette (dans `:root` de `css/style.css`)
 
 | Token | Valeur | Rôle |
 |---|---|---|
-| `--color-desktop-1` / `-2` / `-3` | `#b7d1ec` / `#f0d0cd` / `#dde8f3` | fond d'écran clair : dégradé bleu pâle → clair → corail pâle, deux halos blancs ; les libellés d'icônes (`--color-icon-label`) sont sombres dessus (≥ 7:1). En sombre : fond bleu nuit → bordeaux, libellés blancs avec ombre |
-| `--color-panel` | `rgba(239,240,241,.72)` | **verre clair** (`backdrop-filter` `--glass-blur`) pour le panneau, le lanceur et les notifications ; texte `#232629`, séparateurs `--color-panel-line`, champs `--color-panel-input` |
-| `--color-titlebar` | `#eff0f1` | barre de titre active (texte `#232629`) |
-| `--color-titlebar-inactive` | `#f7f7f8` | barre de titre inactive (texte `#5b6166`, ≥ 4,5:1) |
-| `--color-window` | `#eff0f1` | fond des fenêtres |
-| `--color-surface` | `#fcfcfc` | zones de contenu, cartes, chips, boutons |
-| `--color-border` | `#c2c7cc` | bordures fines, séparateurs |
-| `--color-text` | `#232629` | texte courant |
-| `--color-text-muted` | `#55606a` | dates, métadonnées (≥ 4,5:1 sur `window`) |
-| `--color-accent` | `#2980b9` | liens, focus, bouton principal (blanc dessus ≥ 4,5:1) |
-| `--color-accent-bright` | `#3daee9` | accents décoratifs seulement (soulignement de tâche active, survols) : trop clair pour du texte |
-| `--color-accent-soft` | `#d5ecf8` | survol de bouton |
-| `--color-danger` | `#da4453` | survol du bouton Fermer |
+| `--bg`, `--bg-2` | `#0b0f14`, `#0f151c` | fond (salle de nuit) |
+| `--panel`, `--panel-2`, `--line` | `#151d27`, `#1b2530`, `#2a3542` | cartes, bordures |
+| `--ink`, `--ink-muted` | `#e6edf3`, `#a3b3c2` | texte (muted ≥ 7:1 sur `--panel`) |
+| `--accent` | `#6cb6ff` | liens, focus, mot en italique du titre |
+| `--ok`, `--warn` | `#3fd27a`, `#ffb547` | LED et états (`[ OK ]`, `[ EN COURS ]`) |
+| `--btn` | `#1f6feb` | bouton principal (texte blanc ≥ 4,5:1) |
+| `--c-blue` … `--c-grey`, `--c-fiber` | couleurs de câbles | une couleur par famille de compétences, fibre cyan |
 
-Les tokens sont neutres (`--color-accent`, pas `--color-breeze`) : la palette évoque l'ambiance, elle ne copie pas un thème existant.
+La vue classique force un thème clair.
 
-### Composants
+### La baie (`js/app.js` + `js/rack3d.js`)
 
-- **Fenêtre** (`section`) : fond `window`, coins arrondis 6 px, ombre portée (`--shadow-window`). Barre de titre **claire** (`titlebar`) sur une grille 3 colonnes : pastille d'icône à gauche, titre `h2` centré en 15 px semi-gras, et à droite trois boutons plats **réduire (chevron bas) / agrandir (chevron haut) / fermer (croix)**, décoratifs sans JS, fonctionnels avec JS (`<button>` étiquetés). Fermer passe en rouge `danger` au survol.
-- **Icônes d'application** : pastille carrée arrondie (`.app-badge`, 52 px sur le bureau, 24 px en barre de titre) de couleur unie (`badge-blue`, `badge-orange`, `badge-teal`, `badge-purple`, `badge-green`, `badge-red`, `badge-dark`) avec un pictogramme blanc à traits arrondis. Chaque application garde la même couleur partout (bureau, barre de titre, lanceur, panneau).
-- **Panneau** : `footer` fixé en bas, hauteur ≈ 46 px, fond `panel`. Sur bureau (≥ 768 px, JS), il est **flottant** (marge 8 px, coins arrondis 10 px, fond translucide `--color-panel-glass` avec `backdrop-filter`) tant qu'aucune fenêtre n'est agrandie ; dès qu'une fenêtre est agrandie, `html.has-maximized` l'ancre au bord (pleine largeur, opaque, sans arrondi). Il contient : le **bouton lanceur** (icône grille de points, sans texte), les **tâches** (icône + nom, soulignement `accent-bright` sous la fenêtre active), la **zone système** à droite (lien GitHub, horloge sur deux lignes heure / date, bouton « Afficher le bureau » qui réduit tout).
-- **Lanceur d'applications** : panneau sombre ancré au-dessus du bouton, largeur ≈ 640 px, sur trois zones : en-tête (avatar, nom d'utilisateur, champ de recherche qui filtre les applications, Entrée ouvre la première), corps à deux colonnes (raccourcis et liens externes à gauche, grille d'applications à droite), pied (Applications / Tout fermer / Quitter la session). Sur mobile, la colonne de gauche est masquée.
-- **Bureau** : icônes d'applications en colonne à gauche (pastille + libellé sombre), qui ouvrent la fenêtre correspondante.
-- **Boutons** : plats, coins arrondis 4 px, fond `surface` avec bordure `border` ; bouton principal fond `accent` texte blanc ; survol `accent-soft`. Pas de relief, pas de dégradé.
-- **Icônes** : SVG inline originaux (traits arrondis, `stroke: currentColor`), dans un sprite `<symbol>` en haut du `<body>`. **Aucune** icône, logo, fond d'écran ou nom de marque KDE, Kubuntu, Ubuntu ou Canonical (pas de logo Plasma/Kubuntu, pas d'engrenage KDE, pas de « cercle d'amis » Ubuntu, pas les mots « Kubuntu » ou « KDE » dans le contenu). Le style est un hommage, pas une copie.
-- **Cartes** : les expériences (`article.card`), les projets et la formation (`ul.card-list`) sont des cartes blanches `surface` à bordure fine et coins 6 px sur le fond `window`, comme les listes des applications Plasma. Les compétences sont des étiquettes (« chips ») ; pas de pourcentages inventés.
+- **Baie 42U, 600 mm** : coordonnées SVG `x` de -40 à 520 (montants du châssis 40 de chaque côté, zone 19 pouces de 0 à 480), 1U = 44. Profondeur 1,78 × largeur (armoire 600 × 1070 mm). Unités du monde 3D = unités SVG (y vers le haut, z vers l'allée). Façades dessinées en SVG avec un catalogue de fonctions (`firewall`, `patchPanel`, `switchUnit`, `server`, `storage`, `kvm`, `ups`, `pdu`, `blank`, `brush`, `cableEntry`) : vis, oreilles, poignées, baies de disques, grilles hexagonales, étiquettes d'inventaire.
+- **Matières sans fichier** : un grain de métal brossé est généré une fois dans un `canvas` (motif `pBrush`) ; dégradés, reflets et grilles font le reste. Sol, chemin de câbles et tôles sont procéduraux dans le shader.
+- **Textures** : les SVG (cadre, équipements, goulottes, baies voisines) sont rastérisés **un par un** en textures (4096 px de haut au plus, mipmaps) pour ne jamais figer la page au chargement.
+- **Couches** (`LAYERS`) : la texture des équipements est découpée en tranches qui avancent séparément (vue éclatée, tiroir console). Chaque équipement a un **châssis en volume** derrière sa façade (`boxes` : profondeur propre, serveurs profonds, panneaux fins), visible quand il sort.
+- **Câbles** (`defineCables`) : un câble appartient à une section et se branche pendant qu'elle arrive (tracé qui s'allonge, prise qui s'enclenche, LED du port qui s'allume) :
+  - Compétences : 6 cordons, un par famille (même couleur que la carte), du panneau de brassage au switch ;
+  - Expériences : fibre montante switch → pare-feu, sur laquelle court le paquet ;
+  - Projets : les **10 serveurs** (un par projet, `srv-01` à `srv-10`) et le NAS rejoignent le switch par le passe-câbles de droite ;
+  - Formation : alimentation, onduleur → PDU → machines ;
+  - Contact : fibre WAN qui monte par l'entrée de câbles vers le chemin de câbles, des paquets partent en continu.
+- **Baie propre** (`route`, `ductsSVG`) : les câbles suivent des trajets droits à coins arrondis, passent dans les guide-câbles horizontaux (U4, U6) et dans les **goulottes à doigts** de chaque côté (dessinées devant les câbles, derrière la porte) ; aucun câble ne traverse le cadre. Les câbles sont des rubans en vrai 3D échantillonnés sur les tracés SVG ; une prise est dessinée aux deux bouts (`start`). La fibre WAN entre dans le passe-câbles à brosse (U1) et ressort par l'arrière du toit (presse-étoupe à brosse, collerette) jusqu'à la goulotte jaune du chemin de câbles, posé au-dessus de l'arrière de la rangée ; chaque baie voisine a la même remontée.
+- **Doit marcher sur tous les PC** (à préserver) : pas de WebGL2 ou rendu logiciel sans GPU (`failIfMajorPerformanceCaveat`) → image plate de la baie câblée ; résolution adaptative (densité de pixels ≤ 1,5, baissée si les images arrivent à moins de ~22 i/s, puis repli sur l'image) ; au repos, seules les LED clignotent, redessinées 4 fois par seconde ; un seul `backdrop-filter`, limité à la pilule de l'en-tête (petite zone). Pendant la préparation des textures, un **loader** (spinner + pourcentage, `.rack-loader`) remplace la scène, qui apparaît en fondu une fois tout chargé ; le CV reste lisible pendant ce temps.
+- **Profondeur** : un vrai tampon de profondeur ; la façade, les câbles (+5), les goulottes (+9) et la porte (+14) sont séparés en z, jamais coplanaires. La porte perforée est mélangée (alpha), pas découpée, et s'efface en fondu.
+- **Caméra** (`CAM`) : une position par section (`x` sur l'écran, hauteur visée `fy`, zoom `s`, angles), interpolée en fin de section, plus une légère parallaxe à la souris.
+- **Accueil épinglé** (`.hero-pin`, 300vh) : la porte perforée s'ouvre, puis **vue éclatée** des couches avec leurs étiquettes et la légende « Chaque U compte. », puis la baie se remonte et la visite commence. La porte s'efface ensuite.
+- **Tiroir console** (Profil) : le tiroir KVM sort entièrement de la baie sur ses glissières (l'écran se relève devant, jamais à travers les serveurs), le profil s'y tape au fil du scroll, puis l'écran se rabat et le tiroir rentre avant la fin de la section.
+- **Allée** : sol technique (dalles perforées de l'allée froide), chemin de câbles, et cinq **baies voisines qui ont chacune leur configuration** (`NEIGHBOURS` : stockage, à moitié vide, un seul serveur, calcul, réseau). Leurs LED sont fixes, certaines éteintes. Portes perforées : on voit le matériel au travers.
+- **Accessibilité** : la scène est `aria-hidden` ; un clic sur un équipement mène à sa section (lancer de rayon sur la façade, `sectionOfU` ; souris seulement, la nav suffit au clavier).
 
 ### Typographie
 
-- Texte courant : police système sans-serif (`ui-sans-serif, system-ui, "Noto Sans", "DejaVu Sans", Arial, sans-serif`), **≥ 16 px**.
-- Barres de titre : 15–16 px, graisse 600 ; titres de sections `h3` : 17–18 px, graisse 600.
-- Pas de webfont : la police système suffit et préserve la performance.
+Police système sans-serif ; grand titre d'accroche en graisse 800 avec un mot en italique serif (`Georgia`) couleur `--accent` ; libellés techniques en monospace système. Texte courant ≥ 16 px.
 
-### Contraintes d'accessibilité propres au style
+### Accessibilité propre au style
 
-- Texte `text` sur `window` (≈ 14:1) et blanc sur `panel` (≈ 17:1) sont conformes AAA ; `text-muted`, `titlebar-text-inactive` et `accent` sont calés pour ≥ 4,5:1 : ne pas les éclaircir. `accent-bright` (`#3daee9`) ne porte jamais de texte.
-- Les libellés des icônes du bureau sont en `text` sur le fond d'écran clair : garder le fond d'écran au-dessus de `#b9c3cf` pour rester ≥ 7:1.
-- La couleur seule ne signale jamais un état : la fenêtre active a aussi un titre plus foncé, la tâche active un soulignement.
-- `focus-visible:` : anneau `accent` de 2 px avec décalage 2 px, visible sur fond clair comme sombre (doubler d'un contour blanc sur le panneau).
-- Toute animation (ouverture de fenêtre, menu) reste ≤ 200 ms et respecte `prefers-reduced-motion`.
+- Aucune couleur de câble ou de LED ne porte seule une information : chaque état a aussi un texte.
+- Focus : contour `--accent` 2 px.
+- `prefers-reduced-motion` : caméra fixe, câbles branchés d'un coup, pas de vue éclatée ni de tiroir, textes affichés sans animation.
+- `forced-colors` : scène masquée.
 
 ### Responsive
 
-- Mobile : pas d'icônes de bureau flottantes ; les applications sont listées en haut, les fenêtres s'empilent pleine largeur, le panneau reste en bas avec icônes seules.
-- `md:` et plus : bureau avec icônes à gauche, fenêtres positionnées librement (déplaçables avec JS) sans jamais dépasser l'écran.
-
-## Règles Tailwind / design
-
-- **Mobile-first** : styles de base pour mobile, puis `sm:` `md:` `lg:`. Aucun scroll horizontal.
-- Utilitaires Tailwind dans le HTML ; une classe dans `css/style.css` seulement pour un motif répété (fenêtre, biseau, bouton).
-- Couleurs, polices et espacements personnalisés définis une seule fois dans `:root` de `css/style.css`.
-- Accessibilité : contraste AA minimum (4,5:1 pour le texte), texte ≥ 16 px, focus visible (`focus-visible:` ring/outline), ordre de tabulation logique, `prefers-reduced-motion` respecté pour toute animation.
-- Sobre et lisible : blocs scannables, espacements réguliers, pas d'effets gratuits.
+Mobile-first, aucun scroll horizontal. < 1100 px : la baie est une image fixe en haut de page, entièrement câblée, sans WebGL (plus léger) ; le CV défile dessous. ≥ 1100 px : allée en WebGL plein écran derrière le CV (colonne de 600 px à gauche, assombrie pour la lisibilité), en-tête flottant en pilule de verre dépoli, façon iOS (une ligne, centrée).
 
 ## Validation avant livraison
 
