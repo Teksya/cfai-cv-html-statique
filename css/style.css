@@ -1475,6 +1475,25 @@ html.game { overflow: hidden; }
   .game .chamber:not(.is-unlocked) .puzzle-skip { font-size: .75rem; min-height: 30px; left: auto; right: 0; bottom: calc(100% + 54px); }
 }
 
+/* ---------- Exit door on the back wall ----------
+   The door is not a prop standing in the room: it is built into the back
+   wall, twice the size, and the indicator wire runs along the floor to it.
+   --sz is how deep the puzzle stage sits, --k its scale: the door undoes
+   both to land exactly on the wall (depth --depth), 28px proud of it. */
+.game .level-scene { --sz: -60px; --k: 1; }
+@media (min-width: 900px) { .game .level-scene { --sz: -130px; } }
+.game .exit, .game .exit-btn {
+  transform-origin: 100% 100%;
+  transform: translateZ(calc((var(--depth) * -1 - var(--sz)) / var(--k) + 28px)) scale(2);
+}
+.wire.wire-back {
+  left: auto; right: calc(2% + var(--exit-w)); bottom: 4px; height: 6px;
+  width: calc((var(--depth) + var(--sz)) / var(--k) - 30px);
+  transform-origin: 100% 50%; transform: rotateY(-90deg);
+}
+.wire-back { display: none; }
+.game .wire-back { display: block; }
+
 /* ---------- WebGL mode (html.gl, set by app.js when WebGL2 works) ----------
    js/scene3d.js draws the room and every piece for real (light, shadow,
    portals). The DOM keeps the same 3D positions but turns invisible: it is

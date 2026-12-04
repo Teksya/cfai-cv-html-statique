@@ -597,6 +597,7 @@
     hint.textContent = puzzle.hint;
     scene.insertBefore(hint, scene.firstChild);
     if (puzzle.init) puzzle.init(scene);
+    add(scene, '<span class="wire wire-back"></span>'); // the wire turns and runs to the door in the back wall
 
     // a CV must stay readable by someone in a hurry: discreet way out
     var skip = document.createElement('button');

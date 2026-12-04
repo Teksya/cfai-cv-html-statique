@@ -261,6 +261,7 @@
     if (memo && memo.has(n)) return memo.get(n);
     var x = n.offsetLeft, y = n.offsetTop, p = n.parentElement;
     if (n.offsetParent !== p) { x -= p.offsetLeft; y -= p.offsetTop; }
+    else { x += p.clientLeft; y += p.clientTop; } // offsets start inside the parent's border
     var m = new DOMMatrix().translateSelf(x, y, 0);
     if (!n.classList.contains('chamber-inner') && !n.classList.contains('stage')) {
       var cs = getComputedStyle(n);
@@ -345,6 +346,7 @@
   }
   function ledge(el, base, w, h, out) { box(out, base, w, h, 76, -38, { color: METAL, rough: .5, pat: 7 }); }
   function door(el, base, w, h, out, s) {
+    s.keepOut.push(base.transformPoint(new DOMPoint(w / 2, h / 2, 0)), Math.max(w, h) * 3); // wall panels stay clear of it
     var m = { color: METAL, rough: .3, pat: 7 };
     box(out, base.translate(-7, -7, 0), 7, h + 7, 30, -12, m);
     box(out, base.translate(w, -7, 0), 7, h + 7, 30, -12, m);
