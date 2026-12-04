@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://cv.olivier-dutoit.fr/sitemap.xml
+Sitemap: https://teksya.github.io/cfai-cv-html-statique/sitemap.xml
