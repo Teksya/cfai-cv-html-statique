@@ -112,6 +112,8 @@ La vue classique force un thème clair.
   - Projets : les **10 serveurs** (un par projet, `srv-01` à `srv-10`) et le NAS rejoignent le switch par le passe-câbles de droite ;
   - Formation : alimentation, onduleur → PDU → machines ;
   - Contact : fibre WAN qui monte par l'entrée de câbles vers le chemin de câbles, des paquets partent en continu.
+- **Baie propre** (`route`, `ductsSVG`) : les câbles suivent des trajets droits à coins arrondis, passent dans les guide-câbles horizontaux (U4, U6) et dans les **goulottes à doigts** de chaque côté (calque `.rack-ducts`, devant les câbles, derrière la porte) ; aucun câble ne traverse le cadre. Une prise est dessinée aux deux bouts (`start`). La fibre WAN entre dans le passe-câbles à brosse (U1) et ressort du toit jusqu'au chemin de câbles (`.rack-riser`).
+- **Netteté** : un calque 3D est rastérisé à sa taille de mise en page ; la scène est donc construite `ZOOM` (2,4) fois plus grande et la caméra la réduit (`scale3d`). Les tailles en px du CSS de la scène tiennent compte de ce facteur.
 - **Caméra** (`CAM`) : une position par section (`x` sur l'écran, hauteur visée `fy`, zoom `s`, angles), interpolée en fin de section, plus une légère parallaxe à la souris.
 - **Accueil épinglé** (`.hero-pin`, 300vh) : la porte perforée s'ouvre, puis **vue éclatée** des couches avec leurs étiquettes et la légende « Chaque U compte. », puis la baie se remonte et la visite commence. La porte s'efface ensuite.
 - **Tiroir console** (Profil) : le tiroir KVM sort sur sa profondeur, l'écran se relève, le profil s'y tape au fil du scroll.

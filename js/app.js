@@ -253,55 +253,90 @@
   }
 
   // ---------- cables ----------
-  // Each cable belongs to a section: it plugs in while that section scrolls in.
-  function patchPath(a, b) {
-    return 'M' + a.x + ' ' + a.y + 'C' + a.x + ' ' + (a.y + 40) + ' ' + b.x + ' ' + (b.y - 56) + ' ' + b.x + ' ' + b.y;
+  // A tidy rack: cords run straight with rounded bends, through the horizontal
+  // brush managers (U4, U6) and inside the vertical finger ducts on each side,
+  // never across the frame. Each cable belongs to a section and plugs in
+  // while that section scrolls in. The path ends at the port that clicks in.
+  function route(pts, r) { // polyline with rounded corners
+    r = r || 6;
+    var d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    for (var i = 1; i < pts.length - 1; i++) {
+      var p = pts[i], a = pts[i - 1], b = pts[i + 1];
+      var la = Math.hypot(p[0] - a[0], p[1] - a[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
+      var ra = Math.min(r, la / 2), rb = Math.min(r, lb / 2);
+      var ax = p[0] - (p[0] - a[0]) / la * ra, ay = p[1] - (p[1] - a[1]) / la * ra;
+      var bx = p[0] + (b[0] - p[0]) / lb * rb, by = p[1] + (b[1] - p[1]) / lb * rb;
+      d += 'L' + ax.toFixed(1) + ' ' + ay.toFixed(1) + 'Q' + p[0] + ' ' + p[1] + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1);
+    }
+    var z = pts[pts.length - 1];
+    return d + 'L' + z[0] + ' ' + z[1];
   }
-  function lanePath(a, b, lane) { // out to a side lane (cable manager of the cabinet), along it, back in
-    var dir = lane > a.x ? 1 : -1, up = b.y < a.y;
-    return 'M' + a.x + ' ' + a.y + 'C' + (a.x + 30 * dir) + ' ' + a.y + ' ' + lane + ' ' + (a.y + (up ? -6 : 6)) + ' ' + lane + ' ' + (a.y + (up ? -32 : 32)) +
-      'L' + lane + ' ' + (b.y + (up ? 36 : -36)) + 'C' + lane + ' ' + (b.y + (up ? 8 : -8)) + ' ' + b.x + ' ' + (b.y + (up ? 28 : -28)) + ' ' + b.x + ' ' + b.y;
-  }
+  function at(name) { return [ports[name].x, ports[name].y]; }
   var cables = [];
   function cable(section, d, color, width, led, extra) {
     cables.push({ section: section, d: d, color: color, width: width, led: led, extra: extra || {} });
   }
+  var RIGHT_DUCT = 492, LEFT_DUCT = -14; // lanes inside the vertical ducts
+
   function defineCables() {
     var fam = ['#2f81f7', '#e3b341', '#a371f7', '#f85149', '#3fb950', '#8b949e'];
-    // skills: six patch cords, one per family, panel -> core switch
-    fam.forEach(function (c, i) { cable(1, patchPath(ports['pp' + (1 + i * 2)], ports['sw' + (1 + i * 2)]), c, 4, 'sw' + (1 + i * 2), { order: i }); });
-    // experiences: fibre uplink core switch -> firewall, the packet runs on it
-    cable(2, lanePath(ports.sfp1, ports.fwSfp, 500), '#39c5cf', 2.8, 'sfp1', { route: true });
-    // projects: the ten servers and the NAS join the core switch, through the right cable manager
+    var u4 = uy(4), u6 = uy(6);
+    // skills: six patch cords, panel -> core switch (top row), through the U4 brush
+    fam.forEach(function (c, i) {
+      var a = at('pp' + (1 + i * 2)), b = at('sw' + (1 + i * 2)), y = u4 + 12 + i * 3.2;
+      cable(1, route([a, [a[0], y], [b[0], y], b], 5), c, 3.6, 'sw' + (1 + i * 2), { order: i });
+    });
+    // experiences: fibre uplink, core switch SFP -> right duct -> firewall SFP
+    var s1 = at('sfp1'), fw = at('fwSfp');
+    cable(2, route([s1, [s1[0], u4 + 34], [RIGHT_DUCT + 14, u4 + 34], [RIGHT_DUCT + 14, fw[1]], fw], 6), '#39c5cf', 2.6, 'sfp1', { route: true });
+    // projects: each server -> right duct -> U6 manager -> core switch (bottom row)
     var col = ['#2f81f7', '#2f81f7', '#3fb950', '#2f81f7', '#a371f7', '#2f81f7', '#3fb950', '#e3b341', '#a371f7', '#e3b341'];
     for (var k = 1; k <= 10; k++) {
-      cable(3, lanePath(ports['nic' + k], ports['sw' + (12 + k)], 488 + k * 2.4), col[k - 1], 3.4, 'sw' + (12 + k), { order: k - 1, disks: 'srv' + k + '_', power: 'srv' + k + 'p' });
+      var n = at('nic' + k), sw = at('sw' + (2 + 2 * k)), lane = RIGHT_DUCT + k * 1.4, y6 = u6 + 10 + k * 2.2;
+      cable(3, route([n, [lane, n[1]], [lane, y6], [sw[0], y6], sw], 5), col[k - 1], 3, 'sw' + (2 + 2 * k), { order: k - 1, disks: 'srv' + k + '_', power: 'srv' + k + 'p', start: true });
     }
-    cable(3, lanePath(ports.nasNic, ports.sw23, 514), '#8b949e', 3.4, 'sw23', { order: 10, disks: 'nas' });
-    // education: power, UPS -> PDU, PDU -> the machines through the left cable manager
-    cable(4, 'M' + ports.upsOut.x + ' ' + ports.upsOut.y + 'C' + ports.upsOut.x + ' ' + (ports.upsOut.y + 40) + ' ' + ports.pdu0.x + ' ' + (ports.pdu0.y - 50) + ' ' + ports.pdu0.x + ' ' + ports.pdu0.y, '#0d1116', 6, 'pdu', { order: 0, stroke: '#3a4552', ups: true });
-    [[1, 5], [2, 10], [3, 15], [4, 19], [5, 21], [6, 23], [7, 2]].forEach(function (t, i) {
-      var a = ports['pdu' + t[0]], lane = -12 - i * 3.2, by = uy(t[1]) + 22;
-      cable(4, 'M' + a.x + ' ' + a.y + 'C' + a.x + ' ' + (a.y - 40) + ' ' + (lane + 20) + ' ' + (a.y - 30) + ' ' + lane + ' ' + (a.y - 70) + 'L' + lane + ' ' + (by + 20) + 'C' + lane + ' ' + by + ' ' + (lane + 10) + ' ' + by + ' 24 ' + by,
-        '#0d1116', 4.4, '', { order: i + 1, stroke: '#3a4552' });
+    var nas = at('nasNic'), s24 = at('sw24');
+    cable(3, route([nas, [RIGHT_DUCT + 17, nas[1]], [RIGHT_DUCT + 17, u6 + 36], [s24[0], u6 + 36], s24], 5), '#8b949e', 3, 'sw24', { order: 10, disks: 'nas', start: true });
+    // education: UPS -> PDU, then short power cords from the left duct to the outlets
+    var up = at('upsOut'), p0 = at('pdu0'), y37 = uy(38) - 6;
+    cable(4, route([up, [up[0], y37], [p0[0], y37], p0], 6), '#0d1116', 5, 'pdu', { order: 0, stroke: '#3a4552', ups: true, start: true });
+    for (var o = 1; o <= 7; o++) {
+      var out = at('pdu' + o), yb = uy(38) + 38 + o * 1.1, lane2 = LEFT_DUCT - o * 1.6;
+      cable(4, route([[lane2, yb], [out[0], yb], out], 5), '#0d1116', 3.8, '', { order: o, stroke: '#3a4552' });
+    }
+    // contact: WAN from the firewall into the brush cable entry; it reappears on the roof (riser)
+    var w = at('fwWan');
+    cable(6, route([w, [w[0], ports.entry.y]], 4), '#e3b341', 2.6, 'wan', { wan: true, start: true, noEnd: true });
+  }
+
+  // Finger ducts on each side, drawn over the cables (main rack and neighbours).
+  function ductsSVG() {
+    var s = '';
+    [-36, 484].forEach(function (x) {
+      s += '<rect x="' + x + '" y="' + TOP + '" width="32" height="' + (NU * U) + '" fill="rgba(0,0,0,.35)"/>';
+      for (var y = TOP + 3; y < TOP + NU * U - 16; y += 22) {
+        s += '<rect x="' + x + '" y="' + y + '" width="32" height="15" rx="2" fill="url(#gBlack)" stroke="#05070a" stroke-width=".8"/>' +
+          '<rect x="' + (x + 1) + '" y="' + (y + 1) + '" width="30" height="2" fill="rgba(255,255,255,.08)"/>';
+      }
     });
-    // contact: WAN up through the cable entry and out of the cabinet, toward the Internet
-    var w = ports.fwWan, e = ports.entry;
-    cable(6, 'M' + w.x + ' ' + w.y + 'C' + w.x + ' ' + (w.y - 16) + ' ' + e.x + ' ' + (e.y + 14) + ' ' + e.x + ' ' + e.y + 'L' + e.x + ' -700', '#e3b341', 2.8, 'wan', { wan: true });
+    return s;
   }
 
   function buildCables() {
     var s = '<svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '"><defs>' +
-      '<filter id="fDrop" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-opacity=".75"/></filter>' +
+      '<filter id="fDrop" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2.5" stdDeviation="1.6" flood-opacity=".7"/></filter>' +
       '<filter id="fPacket" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+    function plug(c, cls) {
+      return '<g class="' + cls + '"><rect x="-4.3" y="-7.5" width="8.6" height="11" rx="1.4" fill="' + (c.extra.stroke ? '#1a2129' : 'rgba(225,238,247,.9)') + '" stroke="' + c.color + '" stroke-width="1"/>' +
+        '<rect x="-2.8" y="-12" width="5.6" height="5.4" rx="1" fill="' + c.color + '"/></g>';
+    }
     cables.forEach(function (c, i) {
-      var edge = c.extra.stroke || 'rgba(0,0,0,.55)';
+      var edge = c.extra.stroke || 'rgba(0,0,0,.6)';
       s += '<g class="cable" data-i="' + i + '" filter="url(#fDrop)">' +
-        '<path class="c-edge" d="' + c.d + '" fill="none" stroke="' + edge + '" stroke-width="' + (c.width + 1.6) + '" stroke-linecap="round"/>' +
-        '<path class="c-core" d="' + c.d + '" fill="none" stroke="' + c.color + '" stroke-width="' + c.width + '" stroke-linecap="round"/>' +
-        '<path class="c-shine" d="' + c.d + '" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="' + Math.max(.8, c.width / 3.5) + '" stroke-linecap="round" transform="translate(-' + (c.width / 5) + ' -' + (c.width / 5) + ')"/>' +
-        '<g class="c-plug"><rect x="-4.5" y="-8" width="9" height="12" rx="1.5" fill="' + (c.extra.stroke ? '#1a2129' : 'rgba(225,238,247,.88)') + '" stroke="' + c.color + '" stroke-width="1.1"/>' +
-        '<rect x="-3" y="-13" width="6" height="6" rx="1" fill="' + c.color + '"/></g></g>';
+        '<path class="c-edge" d="' + c.d + '" fill="none" stroke="' + edge + '" stroke-width="' + (c.width + 1.4) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path class="c-core" d="' + c.d + '" fill="none" stroke="' + c.color + '" stroke-width="' + c.width + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path class="c-shine" d="' + c.d + '" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="' + Math.max(.7, c.width / 3.5) + '" stroke-linecap="round" transform="translate(-' + (c.width / 5) + ' -' + (c.width / 5) + ')"/>' +
+        (c.extra.start ? plug(c, 'c-plug0') : '') + (c.extra.noEnd ? '<g class="c-plug"></g>' : plug(c, 'c-plug')) + '</g>';
     });
     s += '<circle class="packet-dot" r="4" fill="#fff" filter="url(#fPacket)" opacity="0"/>';
     s += '<circle class="packet-wan" r="4" fill="#fff8d6" filter="url(#fPacket)" opacity="0"/></svg>';
@@ -336,6 +371,10 @@
   ];
   var HERO_EXPLODED = { x: .17, fy: 990, s: .58, rx: 8, ry: -46 };
 
+  // Browsers rasterise a 3D layer at its layout size: zooming in on it then
+  // blurs. So the scene is laid out ZOOM times larger and the camera scales
+  // it down: even the closest shot stays sharp.
+  var ZOOM = 2.4;
   var world, rack, rackEls = {}, built = false;
 
   function doorHTML(cls) {
@@ -367,7 +406,8 @@
       '<div class="rack-face rack-back"></div><div class="rack-side rack-left"></div><div class="rack-side rack-right"></div>' +
       '<div class="rack-top"></div><div class="rack-bottom"></div>' +
       '<div class="rack-face rack-front"><svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '">' + front.frame + '</svg></div>' +
-      layersHTML + doorHTML('is-main');
+      layersHTML + '<div class="rack-ducts"><svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '">' + ductsSVG() + '</svg></div>' +
+      '<div class="rack-riser" style="left:' + ((ports.entry.x - X0) / VW * 100) + '%"><span></span></div>' + doorHTML('is-main');
     world.appendChild(rack);
     scene.appendChild(world);
 
@@ -384,6 +424,7 @@
     rackEls.lid = rack.querySelector('.kvm-lid');
     rackEls.screen = rack.querySelector('.kvm-screen pre');
     rackEls.cablesLayer = layer;
+    rackEls.riser = rack.querySelector('.rack-riser');
     rackEls.ups = rack.querySelector('.ups-l2');
     rackEls.packet = rack.querySelector('.packet-dot');
     rackEls.wanPacket = rack.querySelector('.packet-wan');
@@ -394,6 +435,7 @@
       c.g = g;
       c.paths = g.querySelectorAll('path');
       c.plug = g.querySelector('.c-plug');
+      c.plug0 = g.querySelector('.c-plug0');
       c.len = c.paths[1].getTotalLength();
       c.state = -1;
       Array.prototype.forEach.call(c.paths, function (p) { p.style.strokeDasharray = c.len + ' ' + c.len; });
@@ -431,7 +473,7 @@
       el.className = 'nrack';
       el.style.setProperty('--k', n[0]);
       el.innerHTML = '<div class="rack-face rack-back"></div><div class="rack-side rack-left"></div><div class="rack-side rack-right"></div><div class="rack-top"></div>' +
-        '<div class="rack-face rack-front"><svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '">' + frame + n[1]() + '</svg></div>' + doorHTML('is-shut');
+        '<div class="rack-face rack-front"><svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '">' + frame + n[1]() + ductsSVG() + '</svg></div>' + doorHTML('is-shut');
       world.insertBefore(el, rack);
     });
     liveMode = false;
@@ -446,7 +488,7 @@
     var box = scene.getBoundingClientRect();
     var fixedScene = wide.matches;
     // on wide screens the scene fills the window: the rack takes most of its height
-    var h = fixedScene ? box.height * .86 : box.height * .94;
+    var h = (fixedScene ? box.height * .86 : box.height * .94) * ZOOM;
     var w = h * VW / H;
     world.style.setProperty('--rh', h + 'px');
     world.style.setProperty('--rw', w + 'px');
@@ -469,6 +511,10 @@
     var angle = Math.atan2(at.y - back.y, at.x - back.x) * 180 / Math.PI + 90;
     var push = t >= 1 ? 0 : 3; // the plug clicks into place
     c.plug.setAttribute('transform', 'translate(' + at.x + ' ' + (at.y + push) + ') rotate(' + (t >= 1 ? 0 : angle) + ')');
+    if (c.plug0 && !c.plug0.hasAttribute('transform')) { // the far end is already plugged in
+      var s0 = path.getPointAtLength(0);
+      c.plug0.setAttribute('transform', 'translate(' + s0.x + ' ' + s0.y + ')');
+    }
     var ledEl = c.led && rackEls.ledEls[c.led];
     if (ledEl) {
       ledEl.setAttribute('fill', t >= 1 ? leds[c.led].color : '#24303b');
@@ -559,12 +605,13 @@
     cam.x += (cam.tx - cam.x) * .06;
     cam.y += (cam.ty - cam.y) * .06;
     var tx = key.x * rackEls.sceneW;
-    var ty = (.5 - key.fy / H) * rackEls.h * key.s;
-    world.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + key.s.toFixed(3) + ') rotateX(' +
+    var sc = key.s / ZOOM;
+    var ty = (.5 - key.fy / H) * rackEls.h * sc;
+    world.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale3d(' + sc.toFixed(4) + ',' + sc.toFixed(4) + ',' + sc.toFixed(4) + ') rotateX(' +
       (key.rx - (still ? 0 : cam.y * 3)).toFixed(2) + 'deg) rotateY(' + (key.ry + (still ? 0 : cam.x * 6)).toFixed(2) + 'deg)';
 
     // the door swings open on its hinge
-    rackEls.door.style.transform = 'translateZ(calc(var(--rd) / 2 + 8px)) rotateY(' + (-112 * door).toFixed(1) + 'deg)';
+    rackEls.door.style.transform = 'translateZ(calc(var(--rd) / 2 + 48px)) rotateY(' + (-112 * door).toFixed(1) + 'deg)';
     // once the tour starts the open door would stand between some camera angles and the rack: it fades away
     rackEls.door.style.opacity = still ? 0 : (1 - smooth(.85, 1.2, s)).toFixed(3);
     // exploded view: every layer slides out by its own depth
@@ -612,13 +659,17 @@
       } else rackEls.packet.setAttribute('opacity', 0);
     }
 
-    // contact: once the WAN is plugged, packets keep leaving for the Internet
+    // contact: once the WAN is plugged it rises from the roof to the cable tray,
+    // and packets keep leaving for the Internet
     var wan = rackEls.wan;
-    if (wan && wan.state >= 1 && !reduceMotion.matches) {
+    var wanOn = wan && wan.state >= 1;
+    rackEls.riser.style.transform = 'translateZ(calc(var(--rd) * .2)) scaleY(' + (wan ? clamp(wan.state * 1.4 - .4, 0, 1) : 0).toFixed(3) + ')';
+    rackEls.riser.classList.toggle('is-on', wanOn && !reduceMotion.matches);
+    if (wanOn && !reduceMotion.matches) {
       var w = (now / 1400) % 1;
-      var p2 = wan.paths[1].getPointAtLength(wan.len * w);
+      var p2 = wan.paths[1].getPointAtLength(wan.len * Math.min(1, w * 2));
       rackEls.wanPacket.setAttribute('cx', p2.x); rackEls.wanPacket.setAttribute('cy', p2.y);
-      rackEls.wanPacket.setAttribute('opacity', w < .9 ? 1 : 0);
+      rackEls.wanPacket.setAttribute('opacity', w < .5 ? 1 : 0);
     } else rackEls.wanPacket.setAttribute('opacity', 0);
   }
 
