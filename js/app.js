@@ -62,8 +62,8 @@
     leds[id] = { color: color };
     return '<circle class="led-dot ' + (cls || '') + '" data-led="' + id + '" cx="' + x + '" cy="' + y + '" r="2" fill="#1e2832"/>';
   }
-  function liveLed(x, y, color, cls) { // always on
-    return '<circle class="' + (cls || '') + '" cx="' + x + '" cy="' + y + '" r="2" fill="' + color + '" filter="url(#fGlow)"/>';
+  function liveLed(x, y, color) { // always on; the halo is a translucent stroke (a blur filter would cost a redraw)
+    return '<circle cx="' + x + '" cy="' + y + '" r="2" fill="' + color + '" stroke="' + color + '" stroke-opacity=".3" stroke-width="3.5"/>';
   }
   function screw(x, y) {
     return '<circle cx="' + x + '" cy="' + y + '" r="3.4" fill="url(#gScrew)" stroke="#0b0f13" stroke-width=".6"/>' +
@@ -518,13 +518,13 @@
     var ledEl = c.led && rackEls.ledEls[c.led];
     if (ledEl) {
       ledEl.setAttribute('fill', t >= 1 ? leds[c.led].color : '#24303b');
-      ledEl.setAttribute('filter', t >= 1 ? 'url(#fGlow)' : '');
+      ledEl.setAttribute('stroke', t >= 1 ? leds[c.led].color : 'none'); ledEl.setAttribute('stroke-opacity', '.3'); ledEl.setAttribute('stroke-width', '3.5');
     }
     if (c.extra.disks) {
       Array.prototype.forEach.call(rack.querySelectorAll('[data-led^="' + c.extra.disks + '"]'), function (el) {
         var id = el.getAttribute('data-led');
         el.setAttribute('fill', t >= 1 ? leds[id].color : '#24303b');
-        el.setAttribute('filter', t >= 1 ? 'url(#fGlow)' : '');
+        el.setAttribute('stroke', t >= 1 ? leds[id].color : 'none'); el.setAttribute('stroke-opacity', '.3'); el.setAttribute('stroke-width', '3.5');
       });
     }
     if (c.extra.ups && rackEls.ups) rackEls.ups.textContent = 'BATT ' + Math.round(t * 100) + '%';
@@ -570,9 +570,15 @@
     return { x: a.x + (b.x - a.x) * t, fy: a.fy + (b.fy - a.fy) * t, s: a.s + (b.s - a.s) * t, rx: a.rx + (b.rx - a.rx) * t, ry: a.ry + (b.ry - a.ry) * t };
   }
 
+  var lastY = -1, lastW = -1;
   function frame(now) {
     requestAnimationFrame(frame);
     if (isClassic() || document.hidden) return;
+    // idle (no scroll, mouse settled, no packet on its way): skip the work
+    var moving = Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) > .002;
+    var busy = rackEls.wan && rackEls.wan.state >= 1 && current >= 5;
+    if (window.scrollY === lastY && window.innerWidth === lastW && !moving && !busy && current !== -1) return;
+    lastY = window.scrollY; lastW = window.innerWidth;
     var big = wide.matches;
     var still = reduceMotion.matches || !big; // no camera travel: small screens, reduced motion
     var s = storyPosition();

@@ -84,7 +84,7 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
 /* ---------- Header: network console bar ---------- */
 .site-header {
   position: sticky; top: 0; z-index: 40;
-  background: rgba(11, 15, 20, .92); backdrop-filter: blur(8px);
+  background: rgba(11, 15, 20, .96);
   border-bottom: 1px solid var(--line);
 }
 .header-inner {
@@ -387,8 +387,8 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 
 /* raised floor and the cable tray over the row */
 .dc-floor {
-  position: absolute; left: 50%; width: 16000px; height: 12000px; margin-left: -8000px;
-  top: calc(var(--rh) - 6000px); transform: rotateX(90deg);
+  position: absolute; left: 50%; width: 9000px; height: 7000px; margin-left: -4500px;
+  top: calc(var(--rh) - 3500px); transform: rotateX(90deg);
   background:
     radial-gradient(ellipse at 50% 50%, transparent 8%, rgba(11, 15, 20, .97) 36%),
     linear-gradient(rgba(0, 0, 0, .65) 4px, transparent 4px) 0 0 / 360px 360px,
@@ -399,7 +399,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   background-blend-mode: normal, normal, normal, normal, soft-light, normal;
 }
 .dc-cold { /* perforated tiles of the cold aisle, in front of the row */
-  position: absolute; left: 50%; width: 16000px; margin-left: -8000px; top: calc(var(--rh) - 360px); height: 720px;
+  position: absolute; left: 50%; width: 9000px; margin-left: -4500px; top: calc(var(--rh) - 360px); height: 720px;
   transform: translateZ(calc(var(--rd) / 2 + 384px)) rotateX(90deg);
   background:
     linear-gradient(90deg, rgba(0, 0, 0, .7) 4px, transparent 4px) 0 0 / 360px 360px,
@@ -412,7 +412,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
 }
 .dc-tray {
-  position: absolute; left: 50%; width: 21000px; margin-left: -10500px; top: -14%; height: 62px;
+  position: absolute; left: 50%; width: 9000px; margin-left: -4500px; top: -14%; height: 62px;
   transform: translateZ(calc(var(--rd) * .2));
   background:
     linear-gradient(90deg, transparent 0 110px, #4b5866 110px 120px) 0 0 / 120px 100%,
@@ -460,8 +460,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 /* LED animations inside the rack SVG */
 @keyframes blink { 50% { opacity: .25; } }
 @keyframes flick { 0%, 100% { opacity: 1; } 30% { opacity: .2; } 34% { opacity: 1; } 70% { opacity: .5; } }
-.rack .act { animation: flick 1.3s steps(1) infinite; }
-.rack .slow { animation: blink 2.2s steps(1) infinite; }
+/* LEDs inside the rack stay steady: a blink would redraw the whole (large) rack layer */
 
 /* ---------- Breakpoints ---------- */
 @media (min-width: 640px) {
@@ -515,11 +514,11 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   }
   .patch-grid, .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .servers { grid-template-columns: minmax(0, 1fr); }
-  .js .card, .js .server, .js .bootlog li, .js .terminal { backdrop-filter: blur(6px); }
+
   /* the console bar floats as a pill over the room */
   .js .site-header {
     top: 10px; margin: 10px auto 0; max-width: 1240px; border: 1px solid var(--line); border-radius: 14px;
-    background: rgba(13, 18, 24, .78); box-shadow: 0 10px 40px -10px rgba(0, 0, 0, .8);
+    background: rgba(13, 18, 24, .94); box-shadow: 0 10px 40px -10px rgba(0, 0, 0, .8);
   }
   .js .scroll-progress { margin: 0 14px; }
   /* the page fades out under the floating bar */
