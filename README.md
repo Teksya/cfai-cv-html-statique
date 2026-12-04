@@ -26,7 +26,7 @@ CV en ligne sur une seule page HTML, présenté comme un parcours de **chambres 
 - Accessibilité : lien d'évitement, navigation clavier, `aria-current` sur la chambre courante, contrastes AA, `prefers-reduced-motion` (animations et flamme SVG coupées), `forced-colors`.
 - Thème clair / sombre selon `prefers-color-scheme`.
 
-Aucun logo, nom ni élément graphique du jeu n'est repris : projet personnel non affilié.
+Aucun logo, nom ni élément graphique du jeu n'est repris : projet personnel non affilié. Les matières (béton, métal, usure du sol) sont des textures libres CC0 d'[ambientCG](https://ambientcg.com) : Concrete034, MetalPlates006 et Tiles015, converties en WebP (≈ 360 ko, chargées seulement en mode jeu).
 
 ## Lancer en local
 
@@ -43,6 +43,7 @@ index.html            page unique
 css/style.css         thème, composants, vue classique, impression
 js/app.js             jeu : niveaux, énigmes, caméra, vue classique
 js/scene3d.js         moteur de rendu WebGL2 fait main
+img/                  textures WebP du rendu (CC0, ambientCG)
 cv-olivier-dutoit.pdf export PDF du CV
 robots.txt, sitemap.xml référencement
 cv_base.md            contenu source du CV
