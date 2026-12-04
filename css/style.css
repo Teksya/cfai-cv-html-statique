@@ -1464,35 +1464,45 @@ html.game { overflow: hidden; }
 
 @media (min-width: 900px) {
   .game .chamber:not(.is-unlocked) .level-scene {
-    --k: 1.5;
+    --k: 1.9;
     height: calc((100dvh - 330px) / var(--k));
     transform: translateZ(-130px) scale(var(--k));
   }
   /* text inside the scaled stage keeps its real size */
-  .game .chamber:not(.is-unlocked) .puzzle-hint { font-size: calc(1.125rem / 1.5 * 1.1); right: 190px; }
-  .game .chamber:not(.is-unlocked) .puzzle-btn { font-size: calc(1.3125rem / 1.5 * 1.1); min-height: 36px; }
-  .game .chamber:not(.is-unlocked) .puzzle-btn .key { width: 26px; height: 26px; }
-  .game .chamber:not(.is-unlocked) .puzzle-skip { font-size: .75rem; min-height: 30px; left: auto; right: 0; bottom: calc(100% + 54px); }
+  .game .chamber:not(.is-unlocked) .puzzle-hint { font-size: calc(1.125rem / var(--k) * 1.1); right: 160px; }
+  .game .chamber:not(.is-unlocked) .puzzle-btn { font-size: calc(1.3125rem / var(--k) * 1.1); min-height: 30px; padding: 4px 9px 4px 4px; }
+  .game .chamber:not(.is-unlocked) .puzzle-btn .key { width: 21px; height: 21px; }
+  .game .chamber:not(.is-unlocked) .puzzle-skip { font-size: calc(1rem / var(--k)); min-height: 24px; padding: 3px 8px; left: auto; right: 0; bottom: calc(100% + 46px); }
 }
 
 /* ---------- Exit door on the back wall ----------
    The door is not a prop standing in the room: it is built into the back
    wall, twice the size, and the indicator wire runs along the floor to it.
-   --sz is how deep the puzzle stage sits, --k its scale: the door undoes
-   both to land exactly on the wall (depth --depth), 28px proud of it. */
+   --sz is how deep the puzzle stage sits: the door travels the rest of the
+   way to the plane of the wall (depth --depth). The stage scale does not
+   matter here: a 2D scale leaves depth alone. The WebGL renderer cuts the
+   wall open at that spot and builds the corridor behind. */
 .game .level-scene { --sz: -60px; --k: 1; }
 @media (min-width: 900px) { .game .level-scene { --sz: -130px; } }
 .game .exit, .game .exit-btn {
   transform-origin: 100% 100%;
-  transform: translateZ(calc((var(--depth) * -1 - var(--sz)) / var(--k) + 28px)) scale(2);
+  transform: translateZ(calc(var(--depth) * -1 - var(--sz))) scale(2);
 }
 .wire.wire-back {
   left: auto; right: calc(2% + var(--exit-w)); bottom: 4px; height: 6px;
-  width: calc((var(--depth) + var(--sz)) / var(--k) - 30px);
+  width: calc(var(--depth) + var(--sz) - 2px);
   transform-origin: 100% 50%; transform: rotateY(-90deg);
 }
 .wire-back { display: none; }
 .game .wire-back { display: block; }
+
+/* portal-gun crosshair: shows which portal the next click opens */
+.game .level-scene[data-next="blue"] .surf {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cellipse cx='18' cy='18' rx='8' ry='12' fill='none' stroke='%23000' stroke-width='5'/%3E%3Cellipse cx='18' cy='18' rx='8' ry='12' fill='none' stroke='%2327a7ff' stroke-width='3'/%3E%3Ccircle cx='18' cy='18' r='2' fill='%23fff'/%3E%3C/svg%3E") 18 18, crosshair;
+}
+.game .level-scene[data-next="orange"] .surf {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cellipse cx='18' cy='18' rx='8' ry='12' fill='none' stroke='%23000' stroke-width='5'/%3E%3Cellipse cx='18' cy='18' rx='8' ry='12' fill='none' stroke='%23ff9d2e' stroke-width='3'/%3E%3Ccircle cx='18' cy='18' r='2' fill='%23fff'/%3E%3C/svg%3E") 18 18, crosshair;
+}
 
 /* ---------- WebGL mode (html.gl, set by app.js when WebGL2 works) ----------
    js/scene3d.js draws the room and every piece for real (light, shadow,

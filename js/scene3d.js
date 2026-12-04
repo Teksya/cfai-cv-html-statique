@@ -150,6 +150,19 @@
     '  o = vec4(col, alpha);\n' +     // premultiplied: the glow adds light, the disc hides the wall
     '}';
 
+  // Post-processing: everything bright (ceiling strips, portals, laser, lit
+  // lens) bleeds a soft glow. Bright pass, separable blur, then add.
+  var QUAD_VS = '#version 300 es\nout vec2 vUV; void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));\n' +
+    '  vUV = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }';
+  var BRIGHT_FS = '#version 300 es\nprecision highp float; in vec2 vUV; uniform sampler2D uTex; out vec4 o;\n' +
+    'void main(){ vec3 c = texture(uTex, vUV).rgb; float l = max(c.r, max(c.g, c.b)); o = vec4(c * smoothstep(.8, 1., l), 1.); }';
+  var BLUR_FS = '#version 300 es\nprecision highp float; in vec2 vUV; uniform sampler2D uTex; uniform vec2 uDir; out vec4 o;\n' +
+    'void main(){ vec3 c = texture(uTex, vUV).rgb * .227;\n' +
+    '  c += (texture(uTex, vUV + uDir * 1.4).rgb + texture(uTex, vUV - uDir * 1.4).rgb) * .316;\n' +
+    '  c += (texture(uTex, vUV + uDir * 3.3).rgb + texture(uTex, vUV - uDir * 3.3).rgb) * .07; o = vec4(c, 1.); }';
+  var FINAL_FS = '#version 300 es\nprecision highp float; in vec2 vUV; uniform sampler2D uTex, uBloom; out vec4 o;\n' +
+    'void main(){ o = vec4(texture(uTex, vUV).rgb + texture(uBloom, vUV).rgb * .9, 1.); }';
+
   var DEPTH_VS = '#version 300 es\nlayout(location=0) in vec3 aPos; uniform mat4 uLightVP, uModel;\n' +
     'void main(){ gl_Position = uLightVP * uModel * vec4(aPos, 1.); }';
   var DEPTH_FS = '#version 300 es\nprecision highp float; void main(){}';
@@ -345,16 +358,24 @@
     box(out, base.translate(w * .15, h * .3, 0), w * .7, h * .4, 3, 9.5, { color: BLUE, emis: [.2, .9, 1.8], cast: false });
   }
   function ledge(el, base, w, h, out) { box(out, base, w, h, 76, -38, { color: METAL, rough: .5, pat: 7 }); }
+  // The exit door is a real opening in the back wall: the renderer cuts the
+  // wall around it and builds a lit corridor behind (see roomItems).
   function door(el, base, w, h, out, s) {
+    var a = base.transformPoint(new DOMPoint(0, 0, 0)), b = base.transformPoint(new DOMPoint(w, h, 0));
+    s.door = { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y), open: s.cleared };
     s.keepOut.push(base.transformPoint(new DOMPoint(w / 2, h / 2, 0)), Math.max(w, h) * 3); // wall panels stay clear of it
-    var m = { color: METAL, rough: .3, pat: 7 };
-    box(out, base.translate(-7, -7, 0), 7, h + 7, 30, -12, m);
-    box(out, base.translate(w, -7, 0), 7, h + 7, 30, -12, m);
-    box(out, base.translate(-7, -7, 0), w + 14, 7, 30, -12, m);
-    box(out, base, w, h, 2, -26, { color: [1, .9, .7], emis: [1.5, 1.25, .85], cast: false }); // lit corridor behind
-    if (s.cleared) s.lights.push({ at: base.transformPoint(new DOMPoint(w / 2, h * .6, 30)), color: [1.1, .9, .6], radius: 220 });
+    // a thin metal trim around the opening, flush with the wall
+    var m = { color: METAL, rough: .3, pat: 7, cast: false };
+    box(out, base.translate(-6, -6, 0), 6, h + 6, 10, 3, m);
+    box(out, base.translate(w, -6, 0), 6, h + 6, 10, 3, m);
+    box(out, base.translate(-6, -6, 0), w + 12, 6, 10, 3, m);
+    if (s.cleared) s.lights.push({ at: base.transformPoint(new DOMPoint(w / 2, h * .55, 60)), color: [1.3, 1.05, .7], radius: 260 });
   }
-  function doorPanel(el, base, w, h, out) { box(out, base, w, h, 6, -4, { pat: 9, color: [.2, .215, .235], rough: .3 }); }
+  function doorPanel(el, base, w, h, out) {
+    // 5px wider on the outer side and on top: the leaves overlap the frame
+    var first = el === el.parentElement.firstElementChild;
+    box(out, base.translate(first ? -5 : 0, -5, 0), w + 5, h + 5, 6, -5, { pat: 9, color: [.2, .215, .235], rough: .3, cast: false });
+  }
   function portal(el, base, w, h, out, s) {
     // white = a surface that accepts portals: wall portals get their own white panel
     if (el.closest('.wall')) {
@@ -502,14 +523,69 @@
     return v;
   }
 
-  function roomItems(w, h, time, keepOut) {
-    var out = [], zc = (FRONT - DEPTH) / 2, len = DEPTH + FRONT;
+  // Off-screen targets: multisampled scene, its resolved copy, two small buffers for the blur.
+  var post = null, emptyVao;
+  function ensurePost(w, h) {
+    if (!post) {
+      post = { w: 0, h: 0, msaa: gl.createFramebuffer(), color: gl.createRenderbuffer(), depth: gl.createRenderbuffer(),
+        scene: gl.createFramebuffer(), sceneTex: gl.createTexture(), a: gl.createFramebuffer(), aTex: gl.createTexture(),
+        b: gl.createFramebuffer(), bTex: gl.createTexture() };
+      emptyVao = gl.createVertexArray();
+    }
+    if (post.w === w && post.h === h) return;
+    post.w = w; post.h = h; post.bw = Math.max(2, w >> 2); post.bh = Math.max(2, h >> 2);
+    var samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+    gl.bindRenderbuffer(gl.RENDERBUFFER, post.color);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, w, h);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, post.depth);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, post.msaa);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, post.color);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, post.depth);
+    [[post.scene, post.sceneTex, w, h], [post.a, post.aTex, post.bw, post.bh], [post.b, post.bTex, post.bw, post.bh]].forEach(function (t) {
+      gl.bindTexture(gl.TEXTURE_2D, t[1]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, t[2], t[3], 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t[0]);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t[1], 0);
+    });
+  }
+  function fullscreen(p, fbo, w, h, tex, setup) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(p.id);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform1i(p.u('uTex'), 0);
+    if (setup) setup();
+    gl.bindVertexArray(emptyVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function roomItems(w, h, time, keepOut, door) {
+    var out = [], zc = (FRONT - DEPTH) / 2, len = DEPTH + FRONT, back = 420; // `back`: length of the exit corridor
     function wall(x, y, z, sx, sy, sz, pat) {
       out.push({ mesh: 'box', m: new DOMMatrix().translateSelf(x, y, z).scaleSelf(sx, sy, sz), color: WHITE, rough: .62, emis: [0, 0, 0], pat: pat, alpha: 1, cast: false });
     }
-    wall(w / 2, h + 10, zc, w + 40, 20, len, 2);
+    wall(w / 2, h + 10, zc - back / 2, w + 40, 20, len + back, 2); // the floor carries on into the corridor
     wall(w / 2, -10, zc, w + 40, 20, len, 3);
-    wall(w / 2, h / 2, -DEPTH - 10, w + 40, h + 40, 20, 1);
+    if (!door) {
+      wall(w / 2, h / 2, -DEPTH - 10, w + 40, h + 40, 20, 1);
+    } else {
+      // back wall cut around the doorway, then the corridor: two sides, a ceiling and a lit end
+      var z = -DEPTH - 10, dw = door.x1 - door.x0, dh = door.y1 - door.y0, cz = -DEPTH - back / 2;
+      wall((door.x0 - 20) / 2, h / 2, z, door.x0 + 20, h + 40, 20, 1);
+      wall((door.x1 + w + 20) / 2, h / 2, z, w + 20 - door.x1, h + 40, 20, 1);
+      wall((door.x0 + door.x1) / 2, (door.y0 - 20) / 2, z, dw, door.y0 + 20, 20, 1);
+      wall(door.x0 - 10, door.y0 + dh / 2, cz, 20, dh, back, 1);
+      wall(door.x1 + 10, door.y0 + dh / 2, cz, 20, dh, back, 1);
+      wall((door.x0 + door.x1) / 2, door.y0 - 10, cz, dw + 40, 20, back, 1);
+      var glow = door.open ? 1 : .35;
+      out.push({ mesh: 'box', m: new DOMMatrix().translateSelf((door.x0 + door.x1) / 2, door.y0 + dh / 2, -DEPTH - back - 10).scaleSelf(dw, dh, 20),
+        color: [1, .95, .85], rough: .6, emis: [2.2 * glow, 1.9 * glow, 1.4 * glow], pat: 0, alpha: 1, cast: false });
+    }
     wall(-10, h / 2, zc, 20, h, len, 1);
     wall(w + 10, h / 2, zc, 20, h, len, 1);
     // restless wall: a few panels of the back wall slide out on their own,
@@ -553,7 +629,7 @@
     var inverse = world.inverse();
     var e = inverse.transformPoint(new DOMPoint(w * .5, h * ORIGIN_Y, PERSP));
 
-    var s = { portals: [], lights: [], keepOut: [], cleared: false, aimed: false };
+    var s = { portals: [], lights: [], keepOut: [], door: null, cleared: false, aimed: false };
     var items = [];
     memo = new Map();
     skins.forEach(function (skin) {
@@ -565,7 +641,7 @@
       skin.draw(el, chain(el, section), el.offsetWidth, el.offsetHeight, items, s);
     });
     memo = null;
-    items = items.concat(roomItems(w, h, time, s.keepOut));
+    items = items.concat(roomItems(w, h, time, s.keepOut, s.door));
 
     // lights: ceiling strips (the first one casts shadows), then portals and glowing pieces
     var dim = dark.matches ? .8 : 1;
@@ -625,12 +701,27 @@
       });
     }
 
-    // 3. the picture
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // 3. the picture, anti-aliased, then the glow of everything bright on top
+    ensurePost(pw, ph);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, post.msaa);
     gl.viewport(0, 0, pw, ph);
     gl.clearColor(.02, .025, .03, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     drawView(fs, null, null, [e.x, e.y, e.z], true, pw, ph);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, post.msaa);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, post.scene);
+    gl.blitFramebuffer(0, 0, pw, ph, 0, 0, pw, ph, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.disable(gl.DEPTH_TEST);
+    fullscreen(progs.bright, post.a, post.bw, post.bh, post.sceneTex);
+    for (var pass = 0; pass < 2; pass++) {
+      fullscreen(progs.blur, post.b, post.bw, post.bh, post.aTex, function () { gl.uniform2f(progs.blur.u('uDir'), (1 + pass) / post.bw, 0); });
+      fullscreen(progs.blur, post.a, post.bw, post.bh, post.bTex, function () { gl.uniform2f(progs.blur.u('uDir'), 0, (1 + pass) / post.bh); });
+    }
+    fullscreen(progs.final, null, pw, ph, post.sceneTex, function () {
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, post.aTex);
+      gl.uniform1i(progs.final.u('uBloom'), 1);
+    });
+    gl.enable(gl.DEPTH_TEST);
   }
 
   // ---------- public API ----------
@@ -647,6 +738,9 @@
         progs.main = program(VS, FS);
         progs.portal = program(VS, PORTAL_FS);
         progs.depth = program(DEPTH_VS, DEPTH_FS);
+        progs.bright = program(QUAD_VS, BRIGHT_FS);
+        progs.blur = program(QUAD_VS, BLUR_FS);
+        progs.final = program(QUAD_VS, FINAL_FS);
         meshes.box = mesh(boxData());
         meshes.quad = mesh(quadData());
         meshes.cyl = mesh(cylData());
