@@ -397,6 +397,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
     linear-gradient(#2e363f, #242b33);
   background-blend-mode: normal, normal, normal, normal, soft-light, normal;
 }
+.world.is-close .dc-floor, .world.is-close .dc-cold, .world.is-close .dc-tray { visibility: hidden; }
 .dc-cold { /* perforated tiles of the cold aisle, in front of the row */
   position: absolute; left: 50%; width: 7000px; margin-left: -3500px; top: calc(var(--rh) - 360px); height: 720px;
   transform: translateY(4px) translateZ(calc(var(--rd) / 2 + 384px)) rotateX(90deg); /* between floor and racks */

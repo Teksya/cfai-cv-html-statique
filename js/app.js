@@ -612,6 +612,9 @@
     cam.y += (cam.ty - cam.y) * .06;
     var tx = key.x * rackEls.sceneW;
     var sc = key.s / ZOOM;
+    // close-ups: the big room planes would reach behind the camera, where
+    // browsers draw them torn or flickering; they are off screen anyway
+    world.classList.toggle('is-close', sc > .55);
     var ty = (.5 - key.fy / H) * rackEls.h * sc;
     world.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale3d(' + sc.toFixed(4) + ',' + sc.toFixed(4) + ',' + sc.toFixed(4) + ') rotateX(' +
       (key.rx - (still ? 0 : cam.y * 3)).toFixed(2) + 'deg) rotateY(' + (key.ry + (still ? 0 : cam.x * 6)).toFixed(2) + 'deg)';
