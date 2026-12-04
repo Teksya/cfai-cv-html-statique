@@ -404,7 +404,7 @@
     });
     rack.innerHTML = '<svg class="rack-defs" width="0" height="0" aria-hidden="true">' + front.defs + '</svg>' +
       '<div class="rack-face rack-back"></div><div class="rack-side rack-left"></div><div class="rack-side rack-right"></div>' +
-      '<div class="rack-top"></div><div class="rack-bottom"></div>' +
+      '<div class="rack-top"></div>' +
       '<div class="rack-face rack-front"><svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '">' + front.frame + '</svg></div>' +
       layersHTML + '<div class="rack-ducts"><svg viewBox="' + X0 + ' 0 ' + VW + ' ' + H + '" xmlns="' + SVGNS + '">' + ductsSVG() + '</svg></div>' +
       '<div class="rack-riser" style="left:' + ((ports.entry.x - X0) / VW * 100) + '%"><span></span></div>' + doorHTML('is-main');
@@ -617,7 +617,7 @@
       (key.rx - (still ? 0 : cam.y * 3)).toFixed(2) + 'deg) rotateY(' + (key.ry + (still ? 0 : cam.x * 6)).toFixed(2) + 'deg)';
 
     // the door swings open on its hinge
-    rackEls.door.style.transform = 'translateZ(calc(var(--rd) / 2 + 48px)) rotateY(' + (-112 * door).toFixed(1) + 'deg)';
+    rackEls.door.style.transform = 'translateZ(calc(var(--rd) / 2 + 48px)) rotateY(' + (-90 * door).toFixed(1) + 'deg)'; // past 90 it would cut into the next rack
     // once the tour starts the open door would stand between some camera angles and the rack: it fades away
     rackEls.door.style.opacity = still ? 0 : (1 - smooth(.85, 1.2, s)).toFixed(3);
     // exploded view: every layer slides out by its own depth
@@ -626,7 +626,7 @@
     var drawer = still ? 0 : smooth(.02, .3, p5) * (1 - smooth(.97, 1, p5));
     rackEls.layers.forEach(function (l) {
       var z = explode * l.depth * dz + (l.el === rackEls.kvm ? drawer * rackEls.w * 1.1 : 0);
-      l.el.style.transform = 'translateZ(calc(var(--rd) / 2 + ' + (1 + z).toFixed(1) + 'px))';
+      l.el.style.transform = 'translateZ(calc(var(--rd) / 2 + ' + (4 + z).toFixed(1) + 'px))';
       l.el.classList.toggle('is-labelled', explode > .5);
     });
     rackEls.cablesLayer.style.opacity = explode > .02 ? 0 : 1;

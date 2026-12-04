@@ -307,7 +307,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 .rack text { font-family: var(--mono); }
 .rack-defs { position: absolute; width: 0; height: 0; }
 .rack-face { position: absolute; inset: 0; }
-.rack-front { transform: translateZ(calc(var(--rd) / 2 - 1px)); }
+.rack-front { transform: translateZ(calc(var(--rd) / 2 - 6px)); }
 .rack-front svg, .ulayer svg, .rack-cables svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .rack-back { transform: translateZ(calc(var(--rd) / -2)); background: #05080b; }
 .rack-side {
@@ -320,12 +320,11 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 }
 .rack-left { left: calc(var(--rd) / -2); transform: rotateY(-90deg); }
 .rack-right { right: calc(var(--rd) / -2); transform: rotateY(90deg); }
-.rack-top, .rack-bottom { position: absolute; left: 0; width: 100%; height: var(--rd); background: linear-gradient(#202a35, #10161c); }
+.rack-top { position: absolute; left: 0; width: 100%; height: var(--rd); background: linear-gradient(#202a35, #10161c); }
 .rack-top { top: calc(var(--rd) / -2); transform: rotateX(90deg); }
-.rack-bottom { bottom: calc(var(--rd) / -2); transform: rotateX(-90deg); background: #070a0d; }
 
 /* one horizontal slice of devices: moves on its own in depth */
-.ulayer { position: absolute; left: 0; right: 0; transform-style: preserve-3d; transform: translateZ(calc(var(--rd) / 2 + 1px)); }
+.ulayer { position: absolute; left: 0; right: 0; transform-style: preserve-3d; transform: translateZ(calc(var(--rd) / 2 + 4px)); }
 .ulabel {
   position: absolute; left: 102%; top: 50%; transform: translateY(-50%); white-space: nowrap;
   padding: 7px 18px; border-radius: 8px; font: 600 26px/1.3 var(--mono); color: var(--ink);
@@ -387,8 +386,8 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 
 /* raised floor and the cable tray over the row */
 .dc-floor {
-  position: absolute; left: 50%; width: 9000px; height: 7000px; margin-left: -4500px;
-  top: calc(var(--rh) - 3500px); transform: rotateX(90deg);
+  position: absolute; left: 50%; width: 7000px; height: 5000px; margin-left: -3500px;
+  top: calc(var(--rh) - 2500px); transform: translateY(8px) rotateX(90deg); /* a little under the racks */
   background:
     radial-gradient(ellipse at 50% 50%, transparent 8%, rgba(11, 15, 20, .97) 36%),
     linear-gradient(rgba(0, 0, 0, .65) 4px, transparent 4px) 0 0 / 360px 360px,
@@ -399,8 +398,8 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   background-blend-mode: normal, normal, normal, normal, soft-light, normal;
 }
 .dc-cold { /* perforated tiles of the cold aisle, in front of the row */
-  position: absolute; left: 50%; width: 9000px; margin-left: -4500px; top: calc(var(--rh) - 360px); height: 720px;
-  transform: translateZ(calc(var(--rd) / 2 + 384px)) rotateX(90deg);
+  position: absolute; left: 50%; width: 7000px; margin-left: -3500px; top: calc(var(--rh) - 360px); height: 720px;
+  transform: translateY(4px) translateZ(calc(var(--rd) / 2 + 384px)) rotateX(90deg); /* between floor and racks */
   background:
     linear-gradient(90deg, rgba(0, 0, 0, .7) 4px, transparent 4px) 0 0 / 360px 360px,
     linear-gradient(rgba(0, 0, 0, .7) 4px, transparent 4px) 0 0 / 360px 360px,
@@ -412,7 +411,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
 }
 .dc-tray {
-  position: absolute; left: 50%; width: 9000px; margin-left: -4500px; top: -14%; height: 62px;
+  position: absolute; left: 50%; width: 7000px; margin-left: -3500px; top: -14%; height: 62px;
   transform: translateZ(calc(var(--rd) * .2));
   background:
     linear-gradient(90deg, transparent 0 110px, #4b5866 110px 120px) 0 0 / 120px 100%,
