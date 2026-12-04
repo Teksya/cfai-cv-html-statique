@@ -36,32 +36,46 @@
     'uniform vec3 uColor, uEmis, uRoom, uEye; uniform float uRough, uAlpha, uTime, uDark;\n' +
     'uniform int uPat, uLightN; uniform vec4 uLightPos[8]; uniform vec3 uLightCol[8];\n' +
     'uniform vec4 uClip; uniform sampler2DShadow uShadowMap; uniform vec2 uViewport;\n' +
+    'uniform sampler2D uPanelC, uPanelN, uMetalC, uMetalN, uFloorR;\n' +   // photo materials (CC0, ambientCG)
     'out vec4 o;\n' +
     'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
     // the three ceiling light strips, as a function of the position on the ceiling
     'float strip(vec2 xz, float blur){ float s = 0.;\n' +
     '  for (int i = 0; i < 3; i++){ float xc = uRoom.x * (.2 + .3 * float(i)); s += 1. - smoothstep(26., 42. + blur, abs(xz.x - xc)); }\n' +
     '  return s * smoothstep(-uRoom.z + 40., -uRoom.z + 90. + blur, xz.y) * (1. - smoothstep(220., 270. + blur, xz.y)); }\n' +
-    'vec3 tiles(vec2 p, float size, out float edge){ vec2 g = p / size; vec2 f = fract(g);\n' +
-    '  edge = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)) * size; return vec3(.82 + hash(floor(g)) * .06); }\n' +
+    // square panels: returns the distance to the nearest joint (px) and a tangent-space tilt for the bevel
+    'float panels(vec2 p, float size, out vec2 tilt, out float id){ vec2 g = p / size; vec2 f = fract(g) - .5; id = hash(floor(g));\n' +
+    '  vec2 a = abs(f); float e = (.5 - max(a.x, a.y)) * size;\n' +
+    '  tilt = (a.x > a.y ? vec2(sign(f.x), 0.) : vec2(0., sign(f.y))) * (1. - smoothstep(1.5, 8., e)); return e; }\n' +
+    // tangent-space normal `n` over the surface whose plane coordinates are `uv` (frame from screen derivatives)
+    'vec3 bump(vec3 N, vec2 uv, vec3 n){ vec3 dp1 = dFdx(vWorld), dp2 = dFdy(vWorld); vec2 du1 = dFdx(uv), du2 = dFdy(uv);\n' +
+    '  vec3 a = cross(dp2, N), b = cross(N, dp1); vec3 T = a * du1.x + b * du2.x, B = a * du1.y + b * du2.y;\n' +
+    '  float m = max(dot(T, T), dot(B, B)); if (m < 1e-12) return N; float inv = inversesqrt(m);\n' +
+    '  return normalize(T * inv * n.x + B * inv * n.y + N * n.z); }\n' +
     'vec2 faceUV(){ vec3 a = abs(vLNormal); return a.x > .5 ? vLocal.zy : (a.y > .5 ? vLocal.xz : vLocal.xy); }\n' +
+    'vec2 planeUV(vec3 N){ vec3 a = abs(N); return a.z > .5 ? vWorld.xy : (a.x > .5 ? vWorld.zy : vWorld.xz); }\n' +
     'void main(){\n' +
     '  if (dot(uClip.xyz, vPortal) + uClip.w > 0.) discard;\n' +
     '  vec3 N = normalize(vNormal); vec3 V = normalize(uEye - vWorld); if (dot(N, V) < 0.) N = -N;\n' +
-    '  vec3 alb = uColor; float rough = uRough; vec3 emis = uEmis; float alpha = uAlpha; float edge;\n' +
-    '  if (uPat == 1) {\n' +                       // walls: dark metal panels. Dark = no portal can open here.
-    '    vec2 p = abs(N.z) > .5 ? vWorld.xy : vWorld.zy; vec3 t = tiles(p, 120., edge);\n' +
-    '    alb = vec3(.034, .037, .043) + (t - .82) * .22; alb = mix(vec3(.006), alb, smoothstep(1., 3.5, edge));\n' +
-    '    alb += (1. - smoothstep(3.5, 10., edge)) * .015; rough = .38;\n' +
-    '  } else if (uPat == 2) {\n' +                // floor: dark glossy tiles with a fine grate
-    '    vec2 p = vWorld.xz; tiles(p, 160., edge); float gr = step(.5, fract(p.x / 9.));\n' +
-    '    alb = mix(vec3(.02), vec3(.085 + gr * .04), smoothstep(1., 3., edge)); rough = .26;\n' +
-    '  } else if (uPat == 3) {\n' +                // ceiling: panels and emissive strips
-    '    vec2 p = vWorld.xz; vec3 t = tiles(p, 120., edge); alb = vec3(.045, .048, .055) + (t - .82) * .25; alb = mix(vec3(.006), alb, smoothstep(1., 3.5, edge));\n' +
-    '    emis += vec3(.92, .97, 1.) * strip(p, 0.) * 3.2;\n' +
+    '  vec3 G = N;\n' +                                 // geometric normal, before relief
+    '  vec3 alb = uColor; float rough = uRough; vec3 emis = uEmis; float alpha = uAlpha; float edge = 99.; vec2 tilt; float id;\n' +
+    '  if (uPat == 1 || uPat == 3) {\n' +            // walls and ceiling: dark concrete panels. Dark = no portal can open here.
+    '    vec2 p = planeUV(G); edge = panels(p, 120., tilt, id);\n' +
+    '    vec4 c = texture(uPanelC, p / vec2(560., 280.) + id * 7.); vec3 n = texture(uPanelN, p / vec2(560., 280.) + id * 7.).xyz * 2. - 1.;\n' +
+    '    alb = vec3(.05, .054, .062) * (.35 + c.rgb * 1.1) * (.85 + id * .3); rough = mix(.5, .8, c.a);\n' +
+    '    alb = mix(vec3(.004), alb, smoothstep(.6, 2.6, edge));\n' +
+    '    N = bump(G, p, normalize(vec3(n.xy * .45 + tilt * .9, n.z)));\n' +
+    '    if (uPat == 3) emis += vec3(.92, .97, 1.) * (strip(p, 0.) * 3.4 + strip(p, 70.) * .22);\n' +
+    '  } else if (uPat == 2) {\n' +                // floor: large dark slabs, glossy where they are worn
+    '    vec2 p = vWorld.xz; edge = panels(p, 240., tilt, id);\n' +
+    '    vec4 c = texture(uPanelC, p / vec2(700., 350.) + id * 3.); vec3 n = texture(uPanelN, p / vec2(700., 350.) + id * 3.).xyz * 2. - 1.;\n' +
+    '    float worn = texture(uFloorR, p / 900.).r;\n' +
+    '    alb = vec3(.07, .074, .08) * (.3 + c.rgb * 1.1) * (.85 + id * .3); rough = clamp(.16 + worn * .55 + c.a * .12, .08, .9);\n' +
+    '    alb = mix(vec3(.004), alb, smoothstep(.8, 3., edge));\n' +
+    '    N = bump(G, p, normalize(vec3(n.xy * .5 + tilt * .8, n.z)));\n' +
     '  } else if (uPat == 4) {\n' +                // weighted cube face: bumpers, seams, plate, lit lens
     '    vec2 uv = faceUV(); vec2 q = abs(uv); float r = length(uv);\n' +
-    '    alb = vec3(.6);\n' +
+    '    alb = vec3(.6) * (.55 + texture(uPanelC, uv * .5).rgb * .6);\n' +
     '    if (q.x > .19 && q.y > .19) alb = vec3(.13);\n' +
     '    if (q.x < .014 || q.y < .014) alb = vec3(.08);\n' +
     '    if (r < .3) alb = vec3(.17); if (r < .265) alb = vec3(.8);\n' +
@@ -70,13 +84,19 @@
     '    alb *= 1. - smoothstep(.45, .5, max(q.x, q.y)) * .55; rough = .42;\n' +
     '  } else if (uPat == 6) {\n' +                // hard light: striped and shimmering
     '    float s = .55 + .45 * step(.82, fract(vWorld.x / 16.)); emis *= s * (.85 + .15 * sin(uTime * 6. + vWorld.x * .05));\n' +
-    '  } else if (uPat == 9) {\n' +                // panel with a darker rim
-    '    vec2 uv = faceUV(); float e = min(.5 - abs(uv.x), .5 - abs(uv.y)); alb = mix(alb * .3, alb, smoothstep(0., .05, e));\n' +
+    '  } else if (uPat == 7) {\n' +                // riveted metal plates (props)
+    '    vec2 p = planeUV(G) / 300.; vec4 c = texture(uMetalC, p); vec3 n = texture(uMetalN, p).xyz * 2. - 1.;\n' +
+    '    alb = uColor * (.25 + c.rgb * 4.); rough = clamp(c.a * .75, .15, .8); N = bump(G, p, normalize(vec3(n.xy * 1.2, n.z)));\n' +
+    '  } else if (uPat == 9) {\n' +                // concrete panel with a rim: white ones accept portals
+    '    vec2 uv = faceUV(); float e = min(.5 - abs(uv.x), .5 - abs(uv.y));\n' +
+    '    vec2 t = uv * vec2(1., 2.) * .9 + .37; vec4 c = texture(uPanelC, t); vec3 n = texture(uPanelN, t).xyz * 2. - 1.;\n' +
+    '    alb = uColor * (.28 + c.rgb * .95); rough = mix(.55, .85, c.a); alb = mix(alb * .3, alb, smoothstep(0., .05, e));\n' +
+    '    N = bump(G, uv, normalize(vec3(n.xy * .35, n.z)));\n' +
     '  }\n' +
-    // analytic ambient occlusion toward the room corners
+    // analytic ambient occlusion toward the room corners, and in the joints
     '  vec4 d1 = vec4(vWorld.y, uRoom.y - vWorld.y, vWorld.x, uRoom.x - vWorld.x); float d5 = vWorld.z + uRoom.z; float dm = 1e5;\n' +
     '  for (int i = 0; i < 4; i++) { if (d1[i] > 2.) dm = min(dm, d1[i]); } if (d5 > 2.) dm = min(dm, d5);\n' +
-    '  float ao = .42 + .58 * smoothstep(0., 260., dm);\n' +
+    '  float ao = (.42 + .58 * smoothstep(0., 260., dm)) * (.6 + .4 * smoothstep(0., 7., edge));\n' +
     '  float sky = dot(N, vec3(0., -1., 0.)) * .5 + .5;\n' +
     '  vec3 col = alb * mix(vec3(.2, .21, .25), vec3(.42, .43, .46), sky) * ao * mix(1., .75, uDark);\n' +
     '  float spec0 = mix(.9, .03, rough); float shin = mix(220., 8., rough);\n' +
@@ -84,20 +104,23 @@
     '    vec3 L = uLightPos[i].xyz - vWorld; float d = length(L); L /= d; float att = 1. / (1. + pow(d / uLightPos[i].w, 2.)); float sh = 1.;\n' +
     '    if (i == 0) { vec3 pc = vShadow.xyz / vShadow.w * .5 + .5;\n' +
     '      if (pc.x > 0. && pc.x < 1. && pc.y > 0. && pc.y < 1. && pc.z < 1.) { float s = 0.;\n' +
-    '        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) s += texture(uShadowMap, vec3(pc.xy + vec2(x, y) * (1.6 / ' + SHADOW + '.), pc.z - .003));\n' +
+    '        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) s += texture(uShadowMap, vec3(pc.xy + vec2(x, y) * (1.6 / SHADOW_SIZE.), pc.z - .003));\n' +
     '        sh = mix(.12, 1., s / 9.); } }\n' +
-    '    float ndl = max(dot(N, L), 0.); vec3 H = normalize(L + V);\n' +
+    '    float ndl = max(dot(N, L), 0.) * step(0., dot(G, L) + .15); vec3 H = normalize(L + V);\n' +
     '    col += (alb * ndl + spec0 * pow(max(dot(N, H), 0.), shin) * ndl) * uLightCol[i] * att * sh * ao;\n' +
     '  }\n' +
-    '  if (uPat == 2) {\n' +                       // the glossy floor mirrors the ceiling strips
+    '  if (uPat == 2) {\n' +                       // the floor mirrors the ceiling strips, sharper where it is glossy
     '    vec3 R = reflect(-V, N); if (R.y < -.02) { float t = vWorld.y / -R.y; vec3 h = vWorld + R * t;\n' +
-    '      float fr = .05 + .7 * pow(1. - max(dot(N, V), 0.), 3.); col += vec3(.9, .95, 1.) * strip(h.xz, t * .05) * fr * 1.5 * mix(1., .6, uDark); } }\n' +
+    '      float fr = .04 + .75 * pow(1. - max(dot(N, V), 0.), 3.);\n' +
+    '      col += vec3(.9, .95, 1.) * strip(h.xz, t * (.02 + rough * .16)) * fr * (1.9 - rough * 2.) * mix(1., .6, uDark); } }\n' +
     '  col += emis;\n' +
     '  if (alpha < 1.) { float fr = pow(1. - max(dot(N, V), 0.), 2.); alpha = clamp(alpha + fr * .5, 0., 1.); }\n' +
+    '  float fog = 1. - exp(-distance(uEye, vWorld) * .00022); col = mix(col, vec3(.1, .12, .15), fog * .55);\n' +   // a little haze for depth
     '  vec2 sc = gl_FragCoord.xy / uViewport - .5; col *= 1. - dot(sc, sc) * .6;\n' +          // vignette
     '  col = col * (2.51 * col + .03) / (col * (2.43 * col + .59) + .14);\n' +                 // filmic tone mapping
     '  o = vec4(pow(clamp(col, 0., 1.), vec3(1. / 2.2)), alpha);\n' +
     '}';
+  FS = FS.replace('SHADOW_SIZE', String(SHADOW));
 
   // Portal: a ring of fire around a view of the other side.
   var PORTAL_FS = '#version 300 es\nprecision highp float;\n' +
@@ -305,7 +328,7 @@
     if (Math.hypot(item.m.m11, item.m.m12, item.m.m13) > 1) s.lights.push({ at: base.transformPoint(new DOMPoint(w / 2, h / 2, 30)), color: [.25, .7, 1.4], radius: 190 });
   }
   function emitter(el, base, w, h, out, s) {
-    box(out, base, w, h, w, 0, { color: METAL, rough: .35 });
+    box(out, base, w, h, w, 0, { color: METAL, rough: .35, pat: 7 });
     var laserish = !el.classList.contains('bridge-emitter');
     var lit = el.classList.contains('laser-emitter') || el.classList.contains('bridge-emitter') || s.cleared || s.aimed;
     var color = laserish ? [1, .12, .08] : [.2, .7, 1];
@@ -317,12 +340,12 @@
     s.lights.push({ at: base.transformPoint(new DOMPoint(w * .5, h / 2, 10)), color: [1.3, .12, .06], radius: 130 });
   }
   function plate(el, base, w, h, out) {
-    box(out, base, w, h, 8, 4, { color: METAL, rough: .35 });
+    box(out, base, w, h, 8, 4, { color: METAL, rough: .35, pat: 7 });
     box(out, base.translate(w * .15, h * .3, 0), w * .7, h * .4, 3, 9.5, { color: BLUE, emis: [.2, .9, 1.8], cast: false });
   }
-  function ledge(el, base, w, h, out) { box(out, base, w, h, 76, -38, { color: METAL, rough: .5, pat: 9 }); }
+  function ledge(el, base, w, h, out) { box(out, base, w, h, 76, -38, { color: METAL, rough: .5, pat: 7 }); }
   function door(el, base, w, h, out, s) {
-    var m = { color: METAL, rough: .3 };
+    var m = { color: METAL, rough: .3, pat: 7 };
     box(out, base.translate(-7, -7, 0), 7, h + 7, 30, -12, m);
     box(out, base.translate(w, -7, 0), 7, h + 7, 30, -12, m);
     box(out, base.translate(-7, -7, 0), w + 14, 7, 30, -12, m);
@@ -339,7 +362,7 @@
     s.portals.push({ base: base, w: w, h: h, color: el.classList.contains('portal-orange') ? 'orange' : 'blue' });
   }
   function windowPane(el, base, w, h, out, s) {
-    box(out, base.translate(-8, -8, 0), w + 16, h + 16, 10, 4, { color: METAL, rough: .3, cast: false });
+    box(out, base.translate(-8, -8, 0), w + 16, h + 16, 10, 4, { color: METAL, rough: .3, pat: 7, cast: false });
     box(out, base, w, h, 4, 10, { color: [.02, .03, .04], rough: .04, emis: [.01, .015, .02], cast: false });
     s.keepOut.push(base.transformPoint(new DOMPoint(w / 2, h / 2, 0)), Math.max(w, h));
   }
@@ -349,6 +372,39 @@
     SKINS.forEach(function (entry) {
       Array.prototype.forEach.call(section.querySelectorAll(entry[0]), function (el) { skins.push({ el: el, draw: entry[1] }); });
     });
+  }
+
+  // ---------- photo materials ----------
+  // Free CC0 textures from ambientCG, converted to WebP in img/. Loaded on the
+  // first frame; until then a flat 1x1 stand-in keeps the shader happy.
+  var textures = null;
+  function loadTexture(url, srgb, stand) {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(stand));
+    var image = new Image();
+    image.onload = function () {
+      if (!gl || gl.isContextLost()) return;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      var aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+      if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    };
+    image.src = url;
+    return tex;
+  }
+  function loadTextures() {
+    textures = [
+      ['uPanelC', loadTexture('img/panel-color.webp', true, [200, 200, 200, 130])],
+      ['uPanelN', loadTexture('img/panel-normal.webp', false, [128, 128, 255, 255])],
+      ['uMetalC', loadTexture('img/metal-color.webp', true, [60, 60, 60, 110])],
+      ['uMetalN', loadTexture('img/metal-normal.webp', false, [128, 128, 255, 255])],
+      ['uFloorR', loadTexture('img/floor-worn.webp', false, [60, 60, 60, 255])]
+    ];
   }
 
   // ---------- drawing ----------
@@ -390,6 +446,10 @@
     gl.uniform3fv(p.u('uLightCol[0]'), fs.lightCol);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
     gl.uniform1i(p.u('uShadowMap'), 0);
+    textures.forEach(function (entry, i) {
+      gl.activeTexture(gl.TEXTURE2 + i); gl.bindTexture(gl.TEXTURE_2D, entry[1]);
+      gl.uniform1i(p.u(entry[0]), 2 + i);
+    });
 
     gl.disable(gl.BLEND); gl.depthMask(true);
     fs.items.forEach(function (item) { if (item.alpha >= 1) setItem(p, item); });
@@ -476,6 +536,7 @@
     canvas.style.visibility = visible ? '' : 'hidden';
     if (!visible) return;
     if (section !== current) { current = section; collect(section); }
+    if (!textures) loadTextures();
 
     var w = main.clientWidth, h = main.clientHeight;
     var ratio = Math.min(window.devicePixelRatio || 1, 1.5);
