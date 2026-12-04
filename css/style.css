@@ -1,1625 +1,450 @@
 /* ==========================================================================
-   CV Olivier Dutoit — test-chamber theme (homage, no official assets)
-   Order: tokens, base, view tools, header, chambers, components, hero,
-   portals, space finale, footer, breakpoints, JS layer, classic view,
-   preferences, print.
+   CV Olivier Dutoit — network rack theme
+   The CV scrolls on the left; on wide screens a 3D rack (drawn by js/app.js)
+   stays on the right and gets cabled section after section.
+   Order: tokens, base, header, layout, blocks, components per section,
+   rack, footer, breakpoints, JS layer, classic view, preferences, print.
    ========================================================================== */
 
 /* ---------- Tokens ---------- */
 :root {
-  --wall: #e4e7ea;
-  --wall-seam: rgba(40, 48, 54, .2);
-  --wall-bevel: rgba(255, 255, 255, .85);
-  --wall-shade: rgba(30, 40, 50, .045);
-  --surface: #ffffff;
-  --surface-2: #f3f5f6;
-  --line: #c9d0d5;
-  --ink: #1d2226;
-  --ink-muted: #4f5961;
-  --strip: #24292d;
-  --strip-ink: #f2f4f5;
-  --strip-muted: #b9c2c8;
-  --metal-1: #2b3034;
-  --metal-2: #171a1d;
+  --bg: #0b0f14;
+  --bg-2: #0f151c;
+  --panel: #151d27;
+  --panel-2: #1b2530;
+  --line: #2a3542;
+  --ink: #e6edf3;
+  --ink-muted: #a3b3c2;     /* >= 7:1 on --panel */
+  --accent: #6cb6ff;        /* links, focus */
+  --ok: #3fd27a;            /* link-up LEDs, [ OK ] */
+  --warn: #ffb547;
+  --btn: #1f6feb;           /* white text >= 4.5:1 */
 
-  /* text-safe accents (>= 4.5:1 on surface) */
-  --blue: #0b63b6;
-  --orange: #a84a00;
-  /* glow accents: decoration only, never text */
-  --portal-blue: #27a7ff;
-  --portal-orange: #ff9d2e;
-  /* button fills: fixed so white text stays >= 4.5:1 in every theme */
-  --btn-blue: #0b63b6;
-  --btn-orange: #a84a00;
+  /* cable colours (one per skill family, as in a real patch panel) */
+  --c-blue: #2f81f7;
+  --c-yellow: #e3b341;
+  --c-purple: #a371f7;
+  --c-red: #f85149;
+  --c-green: #3fb950;
+  --c-grey: #8b949e;
+  --c-fiber: #39c5cf;
 
-  --space: #03050a;
-  --space-2: #0b1122;
-  --space-ink: #eef2f7;
-  --space-muted: #b8c2d3;
-
-  --radius: 4px;
-  --tile: 96px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 8px 22px rgba(20, 30, 40, .12);
+  --radius: 6px;
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans", "DejaVu Sans", Arial, sans-serif;
-  --header-h: 112px; /* sticky header, refined by app.js */
-  color-scheme: light;
+  --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "DejaVu Sans Mono", monospace;
+  --header-h: 112px; /* refined by app.js */
+  color-scheme: dark;
 }
 @media (min-width: 900px) { :root { --header-h: 64px; } }
 
-/* dark theme: the old, unlit wing of the facility */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --wall: #1c2023;
-    --wall-seam: rgba(0, 0, 0, .55);
-    --wall-bevel: rgba(255, 255, 255, .05);
-    --wall-shade: rgba(0, 0, 0, .18);
-    --surface: #24292d;
-    --surface-2: #2c3237;
-    --line: #3c444b;
-    --ink: #e8ecef;
-    --ink-muted: #aab4bc;
-    --strip: #0f1214;
-    --blue: #74bfff;
-    --orange: #ffaa5c;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 22px rgba(0, 0, 0, .35);
-    color-scheme: dark;
-  }
-}
-
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-
-html { scroll-padding-top: calc(var(--header-h) + 12px); }
-
+html { scroll-padding-top: calc(var(--header-h) + 16px); }
 body {
-  margin: 0;
-  font-family: var(--font);
-  font-size: 1rem;
-  line-height: 1.55;
-  color: var(--ink);
-  /* wall panels: dark seam, white bevel, soft per-panel shading */
-  background-color: var(--wall);
-  background-image:
-    linear-gradient(var(--wall-seam) 2px, transparent 2px),
-    linear-gradient(90deg, var(--wall-seam) 2px, transparent 2px),
-    linear-gradient(var(--wall-bevel) 1px, transparent 1px),
-    linear-gradient(90deg, var(--wall-bevel) 1px, transparent 1px),
-    linear-gradient(155deg, transparent 40%, var(--wall-shade));
-  background-size: var(--tile) var(--tile);
-  background-position: 0 0, 0 0, 0 2px, 2px 0, 0 0;
+  margin: 0; font-family: var(--font); font-size: 1rem; line-height: 1.55; color: var(--ink);
+  background:
+    radial-gradient(ellipse 60% 50% at 80% 10%, rgba(47, 129, 247, .08), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 10% 90%, rgba(57, 197, 207, .05), transparent 70%),
+    var(--bg);
   -webkit-text-size-adjust: 100%;
 }
-/* room lighting: brighter centre, darker corners */
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse 80% 70% at 50% 35%, transparent 50%, rgba(0, 0, 0, .14));
-}
-
 h1, h2, h3 { line-height: 1.15; margin: 0; }
 p, ul, ol { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
-a { color: var(--blue); text-underline-offset: 3px; }
+a { color: var(--accent); text-underline-offset: 3px; }
 a:hover { text-decoration-thickness: 2px; }
 strong { font-weight: 650; }
 sup { line-height: 0; }
 [hidden] { display: none !important; }
-
-:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--surface);
-}
-
-/* headings focused by script after a level change: no ring needed */
-h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+.mono { font-family: var(--mono); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
 
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .icon {
-  width: 1.25em; height: 1.25em; flex: none;
-  fill: none; stroke: currentColor; stroke-width: 2;
-  stroke-linecap: round; stroke-linejoin: round;
-  vertical-align: -.25em;
+  width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em;
 }
-
 .vh {
-  position: absolute !important; width: 1px; height: 1px;
-  margin: -1px; padding: 0; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-
 .skip-link {
-  position: absolute; left: 12px; top: -60px; z-index: 100;
-  padding: 10px 14px; border-radius: var(--radius);
-  background: var(--strip); color: var(--strip-ink); font-weight: 600;
+  position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 14px;
+  border-radius: var(--radius); background: var(--btn); color: #fff; font-weight: 600;
 }
 .skip-link:focus { top: 12px; }
 
-.muted { color: var(--ink-muted); }
+/* status LED: off (grey) until its section is linked */
+.led {
+  display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none;
+  background: var(--ok); box-shadow: 0 0 8px var(--ok);
+}
 
-/* ---------- Header: facility HUD ----------
-   Tools (classic view, PDF) at the far left, subject badge, then the
-   level selector whose segments light up blue (current) and orange (solved). */
+/* ---------- Header: network console bar ---------- */
 .site-header {
   position: sticky; top: 0; z-index: 40;
-  color: var(--strip-ink);
-  background:
-    linear-gradient(rgba(255, 255, 255, .07), transparent 45%),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .02) 0 2px, transparent 2px 5px),
-    linear-gradient(#30363b, #1a1e21);
-  border-bottom: 1px solid #000;
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .06), 0 6px 18px rgba(0, 0, 0, .25);
+  background: rgba(11, 15, 20, .92); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
 }
 .header-inner {
-  max-width: 1400px; margin: 0 auto; padding: 8px 12px 4px;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+  max-width: 1440px; margin: 0 auto; padding: 8px 16px 6px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
 }
-
 .view-tools { display: flex; gap: 6px; }
 .tool-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-width: 44px; min-height: 44px; padding: 6px 10px; border-radius: var(--radius);
   font: 600 .9375rem/1.2 var(--font); text-decoration: none; cursor: pointer;
-  background: rgba(255, 255, 255, .07); color: var(--strip-ink);
-  border: 1px solid rgba(255, 255, 255, .2);
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line);
 }
-.tool-btn:hover { background: rgba(39, 167, 255, .2); border-color: var(--portal-blue); }
-.tool-btn[aria-pressed="true"] { background: var(--btn-blue); border-color: var(--btn-blue); color: #fff; }
-.tool-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 4px var(--btn-blue); }
-/* labels stay for screen readers, shown on wide screens */
-.tool-text {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap;
-}
+.tool-btn:hover { border-color: var(--accent); }
+.tool-btn[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); color: #fff; }
+.tool-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .brand {
   display: inline-flex; align-items: center; gap: 10px; min-height: 44px;
-  padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, .15);
   color: inherit; text-decoration: none;
 }
-.brand-mark { display: inline-flex; gap: 3px; }
-.brand-mark span {
-  width: 10px; height: 20px; border-radius: 50%;
-  border: 3px solid var(--portal-blue); box-shadow: 0 0 6px var(--portal-blue);
+.brand-led {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok);
+  animation: blink 2.4s steps(1) infinite;
 }
-.brand-mark span + span { border-color: var(--portal-orange); box-shadow: 0 0 6px var(--portal-orange); }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
-.brand-name { font-weight: 700; letter-spacing: .02em; }
-.brand-sub {
-  font-size: .8125rem; color: var(--strip-muted);
-  text-transform: uppercase; letter-spacing: .12em;
-}
+.brand-name { font-weight: 700; }
+.brand-sub { font: .8125rem var(--mono); color: var(--ink-muted); }
 
 .site-nav { width: 100%; }
-.nav-list {
-  display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
-}
+.nav-list { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .nav-list li { flex: 1 0 auto; }
 .nav-list a {
-  position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 6px 10px 12px; white-space: nowrap;
-  border-radius: var(--radius) var(--radius) 0 0; color: var(--strip-ink); text-decoration: none;
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  padding: 6px 10px; border-radius: var(--radius); white-space: nowrap;
+  color: var(--ink); text-decoration: none; border: 1px solid transparent;
 }
-/* level segment */
-.nav-list a::after {
-  content: ""; position: absolute; left: 6px; right: 6px; bottom: 4px; height: 3px; border-radius: 2px;
-  background: rgba(255, 255, 255, .16);
+.nav-list a:hover { background: var(--panel); }
+.nav-list a[aria-current="true"] { background: var(--panel); border-color: var(--line); }
+.port {
+  font: 600 .8125rem var(--mono); color: var(--ink-muted);
+  padding: 1px 6px; border: 1px solid var(--line); border-radius: 3px; background: var(--bg-2);
 }
-.nav-list a:hover { background: rgba(255, 255, 255, .07); }
-.nav-list a[aria-current] { background: rgba(39, 167, 255, .14); }
-.nav-list a[aria-current]::after { background: var(--portal-blue); box-shadow: 0 0 8px var(--portal-blue); }
-.nav-list a.is-solved::after { background: var(--portal-orange); box-shadow: 0 0 6px var(--portal-orange); }
-.nav-num {
-  font-variant-numeric: tabular-nums; font-size: .8125rem; font-weight: 700;
-  color: var(--strip-muted); border: 1px solid #4a5258; border-radius: 3px; padding: 0 5px;
-}
-.site-header :focus-visible { outline-color: #fff; box-shadow: 0 0 0 4px var(--btn-blue); }
+.nav-list a[aria-current="true"] .port, .nav-list a.is-linked .port { color: #06140b; background: var(--ok); border-color: var(--ok); }
 
-.test-progress { display: none; }
-
-/* ---------- Chambers ---------- */
-.chamber {
-  position: relative;
-  padding: 64px 0 60px;
-}
-/* energy field at each chamber entrance */
-.chamber::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 20px;
-  border-top: 4px solid var(--metal-2); border-bottom: 4px solid var(--metal-2);
-  background:
-    repeating-linear-gradient(90deg, transparent 0 7px, rgba(200, 236, 255, .75) 7px 8px, transparent 8px 23px),
-    repeating-linear-gradient(90deg, transparent 0 13px, rgba(120, 205, 255, .5) 13px 14px, transparent 14px 31px),
-    linear-gradient(rgba(39, 167, 255, .25), rgba(39, 167, 255, .55), rgba(39, 167, 255, .25));
-  box-shadow: 0 0 16px rgba(39, 167, 255, .45);
-  animation: field 1.4s linear infinite;
-}
-/* metal floor grate */
-.chamber::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 16px;
-  background:
-    linear-gradient(rgba(255, 255, 255, .12) 1px, transparent 1px),
-    repeating-linear-gradient(90deg, var(--metal-1) 0 4px, var(--metal-2) 4px 7px);
-  box-shadow: 0 -2px 0 #000;
-}
-@keyframes field { to { background-position: 23px 0, -31px 0, 0 0; } }
-
-.chamber-inner { max-width: 1160px; margin: 0 auto; padding: 0 16px; position: relative; }
-
-/* the chamber sign: a backlit plate */
-.chamber-head {
-  display: flex; align-items: stretch; gap: 16px;
-  margin-bottom: 24px; padding: 14px 16px;
-  background: linear-gradient(var(--surface), var(--surface-2));
-  border: 1px solid var(--line); border-radius: var(--radius);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 40px rgba(255, 255, 255, .25);
-  max-width: 560px;
-}
-.chamber-num {
-  font-size: 3.5rem; font-weight: 200; line-height: 1; letter-spacing: -.04em;
-  font-variant-numeric: tabular-nums;
-  padding-right: 16px; border-right: 2px solid var(--ink);
-  display: flex; align-items: center;
-}
-.chamber-title { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
-.chamber-title h2 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.01em; }
-
-.kicker {
-  font-size: .8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: .12em;
-  color: var(--ink-muted);
+.scroll-progress { height: 2px; background: transparent; }
+.scroll-progress span {
+  display: block; height: 100%; width: 0;
+  background: linear-gradient(90deg, var(--c-blue), var(--c-fiber), var(--ok));
 }
 
-.sign-bar {
-  --p: 0;
-  height: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 3px; overflow: hidden;
-}
-.sign-bar span { display: block; height: 100%; width: calc(var(--p) / 6 * 100%); background: var(--ink); }
+/* ---------- Layout ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
+.story { min-width: 0; }
+.rack-col { display: none; }
 
-.sign-icons { display: flex; gap: 5px; margin-top: 2px; }
-.sign-icons li {
-  width: 28px; height: 28px; display: grid; place-items: center;
-  background: var(--ink); color: var(--surface); border-radius: 3px;
+/* ---------- Blocks ---------- */
+.block { padding: 56px 0 24px; }
+.block-head { margin-bottom: 22px; }
+.block-port {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  font: 600 .875rem var(--mono); color: var(--ink-muted); letter-spacing: .02em;
 }
-.sign-icons .icon { width: 18px; height: 18px; }
+.block-head h2 { font-size: 2rem; font-weight: 750; letter-spacing: -.01em; }
+.block-intro { margin-top: 8px; color: var(--ink-muted); }
+.block-intro.mono { color: var(--ok); }
 
-/* ---------- Components ---------- */
-.grid-2, .grid-3 { display: grid; gap: 16px; }
-.align-start { align-items: start; }
-
-.panel {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 20px 18px 18px; box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .5);
-  position: relative;
+.card {
+  background: linear-gradient(var(--panel-2), var(--panel)); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px; box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .8);
 }
-/* corner screws: the panel reads as a plate bolted to the wall */
-.panel::before, .panel::after {
-  content: ""; position: absolute; top: 7px; width: 6px; height: 6px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff, #8a939a 60%, #5a6268);
-}
-.panel::before { left: 7px; }
-.panel::after { right: 7px; }
-
-.panel h3 {
-  font-size: 1.125rem; font-weight: 650; margin-bottom: 12px;
-  display: flex; align-items: center; gap: 8px;
-}
-.panel h3 .icon { color: var(--blue); }
-.panel-flat { margin-top: 16px; background: var(--surface-2); }
+.card h3 { font-size: 1.0625rem; font-weight: 650; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips li {
-  padding: 3px 10px; border-radius: 3px;
-  background: var(--surface-2); border: 1px solid var(--line);
-}
+.chips li { padding: 2px 9px; border-radius: 4px; background: var(--bg-2); border: 1px solid var(--line); }
 
-.card-meta {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
-  color: var(--ink-muted); margin-bottom: 6px;
-}
 .tag {
-  display: inline-block; padding: 0 8px; border-radius: 3px;
-  font-size: .8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-  color: var(--blue); border: 1px solid currentColor;
+  display: inline-block; padding: 0 7px; border-radius: 3px; font: 700 .8125rem var(--mono);
+  color: var(--accent); border: 1px solid currentColor;
 }
-.tag-orange { color: var(--orange); }
-
+.tag-ok { color: var(--ok); }
 .dash-list { display: grid; gap: 4px; }
-.dash-list li { padding-left: 18px; position: relative; }
-.dash-list li::before {
-  content: ""; position: absolute; left: 0; top: .7em; width: 10px; height: 2px; background: var(--portal-orange);
-}
-.card h3 { margin-bottom: 10px; }
-
-.compact-list { display: grid; gap: 8px; }
-
-.card-list { display: grid; gap: 10px; }
-.card-list li {
-  padding: 10px 12px; border-left: 3px solid var(--portal-blue);
-  background: var(--surface-2); border-radius: 0 var(--radius) var(--radius) 0;
-}
-.card-list p { margin-top: 2px; }
-.stack { font-size: .875rem; color: var(--ink-muted); font-weight: 600; letter-spacing: .02em; }
-
-.timeline { display: grid; gap: 16px; counter-reset: step; }
-.timeline .panel { padding-left: 56px; }
-.timeline .panel h3 { margin-bottom: 4px; }
-.timeline .panel > p:last-child { color: var(--ink-muted); }
-.timeline li::before {
-  counter-increment: step; content: counter(step, decimal-leading-zero);
-  top: 50%; left: 14px; transform: translateY(-50%);
-  width: auto; height: auto; background: none; border-radius: 0;
-  font-size: 1.5rem; font-weight: 200; color: var(--ink-muted);
-}
+.dash-list li { position: relative; padding-left: 16px; }
+.dash-list li::before { content: ""; position: absolute; left: 0; top: .72em; width: 8px; height: 2px; background: var(--c-fiber); }
 
 .btn {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
-  padding: 10px 18px; border-radius: var(--radius);
-  font-weight: 650; text-decoration: none;
-  background: var(--surface); color: var(--ink); border: 1px solid var(--line);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .08);
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px;
+  border-radius: var(--radius); font-weight: 650; text-decoration: none;
+  color: var(--ink); background: var(--panel); border: 1px solid var(--line);
 }
-.btn:hover { background: var(--surface-2); }
-.btn-blue { background: var(--btn-blue); border-color: var(--btn-blue); color: #fff; }
-.btn-blue:hover { background: #0a559c; }
-.btn-orange { background: var(--btn-orange); border-color: var(--btn-orange); color: #fff; }
-.btn-orange:hover { background: #8f3f00; }
+.btn:hover { border-color: var(--accent); }
+.btn-primary { background: var(--btn); border-color: var(--btn); color: #fff; }
+.btn-primary:hover { background: #1a5fd0; }
 
-/* ---------- Hero (chamber 00) ---------- */
-.hero { padding-top: 40px; overflow: hidden; }
-.hero::before { display: none; }
-.hero-grid { display: grid; gap: 32px; align-items: center; }
-.hero h1 {
-  font-size: clamp(2.5rem, 9vw, 4.5rem); font-weight: 800; letter-spacing: -.03em;
-  margin: 8px 0 6px;
-}
+/* hero */
+.hero { padding-top: 40px; }
+.kicker { display: inline-flex; align-items: center; gap: 8px; font: 600 .875rem var(--mono); color: var(--ink-muted); }
+.hero h1 { font-size: clamp(2.6rem, 8vw, 4.4rem); font-weight: 800; letter-spacing: -.03em; margin: 10px 0 6px; }
 .hero-role { font-size: 1.25rem; font-weight: 600; }
 .hero-pitch { margin-top: 14px; max-width: 60ch; font-size: 1.0625rem; }
 .hero-facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; color: var(--ink-muted); }
 .hero-facts li { display: flex; align-items: center; gap: 6px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.scroll-hint { margin-top: 26px; font: .9375rem var(--mono); color: var(--ink-muted); }
 
-.hero-scene {
-  position: relative; min-height: 320px;
-  display: flex; align-items: center; justify-content: center;
+/* skills: one patch port per family, cable colour as in the rack */
+.patch-grid { display: grid; gap: 14px; }
+.port-card { border-left: 4px solid var(--cable); }
+.jack {
+  position: relative; width: 22px; height: 18px; flex: none; border-radius: 3px;
+  background: #05080b; box-shadow: inset 0 0 0 2px #2c3744;
 }
-/* observation room window, high on the wall */
-.observation {
-  position: absolute; top: 6px; left: 50%; width: 60%; height: 54px; transform: translateX(-50%) skewX(-8deg);
+.jack::after { /* the plug, in the family's colour */
+  content: ""; position: absolute; left: 4px; right: 4px; top: 3px; bottom: 5px; border-radius: 2px;
+  background: var(--cable); box-shadow: 0 0 8px var(--cable);
+}
+
+/* experiences: a traceroute, the packet runs down the cable */
+.trace { position: relative; display: grid; gap: 18px; padding-left: 38px; }
+.trace::before { /* the cable */
+  content: ""; position: absolute; left: 12px; top: 6px; bottom: 6px; width: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, #1f8a92, var(--c-fiber) 45%, #1f8a92);
+  box-shadow: 0 0 12px rgba(57, 197, 207, .25);
+}
+.hop { position: relative; }
+.hop::before { /* the router at each hop */
+  content: ""; position: absolute; left: -34px; top: 6px; width: 20px; height: 14px; border-radius: 3px;
+  background: var(--panel-2); border: 1px solid var(--line);
+  box-shadow: inset 3px 0 0 -1px var(--ok);
+}
+.hop-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--ink-muted); margin-bottom: 4px; }
+.hop-num { font: 700 .875rem var(--mono); color: var(--c-fiber); min-width: 1.2em; }
+.hop h3 { font-size: 1.125rem; font-weight: 650; margin-bottom: 6px; }
+.packet { display: none; }
+
+/* projects: servers you can pull out */
+.group-title { font: 650 1rem var(--mono); color: var(--ink-muted); margin: 18px 0 10px; }
+.servers { display: grid; gap: 8px; }
+.server {
+  border-radius: 4px; border: 1px solid var(--line);
   background:
-    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .16) 31% 38%, transparent 39% 55%, rgba(255, 255, 255, .08) 56% 60%, transparent 61%),
-    linear-gradient(#0e1418, #1f2a31);
-  border: 4px solid var(--metal-1); border-radius: 2px;
-  box-shadow: inset 0 0 12px rgba(0, 0, 0, .8), 0 4px 10px rgba(0, 0, 0, .25);
+    repeating-linear-gradient(90deg, transparent 0 5px, rgba(0, 0, 0, .25) 5px 7px) right 12px center / 90px 60% no-repeat,
+    linear-gradient(#232e3a, #18212b);
 }
-/* a strip of floor so portals and cube stand somewhere */
-.scene-floor {
-  position: absolute; left: -16px; right: -16px; bottom: 0; height: 26px;
-  background:
-    linear-gradient(rgba(255, 255, 255, .14) 1px, transparent 1px),
-    repeating-linear-gradient(90deg, var(--metal-1) 0 4px, var(--metal-2) 4px 7px);
-  box-shadow: 0 -3px 0 #000, 0 -14px 24px -10px rgba(0, 0, 0, .35);
+.server summary {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 120px 8px 12px;
+  cursor: pointer; list-style: none; position: relative;
 }
-.hero-cube {
-  position: absolute; z-index: 3; left: 50%; bottom: 26px; margin-left: -36px;
-  width: 72px; height: 72px; perspective: 600px;
+.server summary::-webkit-details-marker { display: none; }
+.server summary::before { /* power LED */
+  content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ok); box-shadow: 0 0 8px var(--ok);
 }
-.hero-cube .cube3d { --s: 50px; }
-/* contact shadow on the floor */
-.hero-cube::after, .level-cube::after {
-  content: ""; position: absolute; left: 12%; right: 12%; bottom: -3px; height: 8px; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, .45), transparent);
+.server summary::after { /* drawer handle */
+  content: ""; position: absolute; right: 12px; top: 50%; width: 8px; height: 26px; margin-top: -13px;
+  border-radius: 2px; background: linear-gradient(90deg, #4b5a69, #2b3540);
 }
+.srv-id { font-size: .875rem; color: var(--ink-muted); }
+.srv-name { font-weight: 650; }
+.srv-body { padding: 4px 14px 14px 32px; display: grid; gap: 4px; }
+.stack { font: .875rem var(--mono); color: var(--ink-muted); }
 
-/* ---------- Weighted cube (3D, CSS only) ----------
-   A real cube: three visible faces in 3D, corner bumpers, panel seams
-   and a lit lens. Original emblem, no copy of a game's cube art. */
-.cube3d {
-  --s: 40px;
-  position: absolute; left: 50%; top: 50%;
-  width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
-  transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(-40deg);
-  transition: transform .6s cubic-bezier(.3, .7, .3, 1);
+/* education: boot log */
+.bootlog { display: grid; gap: 12px; }
+.bootlog li {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: baseline;
+  padding: 12px 14px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line);
 }
-.cube-face {
-  --face: #c4cacf; --bumper: #4f575d; --lens: #ffd08a; --lens-ring: #ff9d2e;
-  position: absolute; inset: 0; border-radius: 16%;
-  background:
-    radial-gradient(circle, var(--lens) 0 8%, #fff 9% 12%, var(--lens-ring) 13% 18%, transparent 19%),
-    radial-gradient(circle, #eceff1 0 25%, #7d868c 26% 29%, transparent 30%),
-    linear-gradient(var(--bumper), var(--bumper)) 0 0 / 31% 31% no-repeat,
-    linear-gradient(var(--bumper), var(--bumper)) 100% 0 / 31% 31% no-repeat,
-    linear-gradient(var(--bumper), var(--bumper)) 0 100% / 31% 31% no-repeat,
-    linear-gradient(var(--bumper), var(--bumper)) 100% 100% / 31% 31% no-repeat,
-    linear-gradient(90deg, transparent 48.5%, rgba(0, 0, 0, .22) 48.5% 51.5%, transparent 51.5%),
-    linear-gradient(transparent 48.5%, rgba(0, 0, 0, .22) 48.5% 51.5%, transparent 51.5%),
-    linear-gradient(135deg, rgba(255, 255, 255, .35), transparent 60%),
-    var(--face);
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, .45),
-    inset 0 0 0 calc(var(--s) * .04) rgba(255, 255, 255, .18),
-    inset 0 0 calc(var(--s) * .18) rgba(0, 0, 0, .28);
-}
-.cube-front { transform: translateZ(calc(var(--s) / 2)); }
-.cube-right { --face: #98a1a7; --bumper: #3a4146; transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
-.cube-top { --face: #e4e8eb; --bumper: #6a737a; transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); }
-/* light on the lens: the cube is "on" */
-.cube-front::after, .cube-right::after, .cube-top::after {
-  content: ""; position: absolute; left: 50%; top: 50%; width: 40%; height: 40%; margin: -20% 0 0 -20%;
-  border-radius: 50%; background: radial-gradient(circle, rgba(255, 170, 70, .55), transparent 70%);
-}
+.boot-state { font: 700 .875rem var(--mono); color: var(--warn); grid-row: span 2; white-space: pre; }
+.boot-state.is-ok { color: var(--ok); }
+.bootlog h3 { font-size: 1.0625rem; font-weight: 650; }
+.bootlog li > p:last-child { color: var(--ink-muted); grid-column: 2; }
 
-/* ---------- Portals ----------
-   Built like the real thing: a view of the other side, a flaming rim
-   (SVG noise filter, see #f-rim) and the light it throws on the wall. */
-.portal {
-  --portal-core: #e6f7ff;
-  --portal-glow: rgba(39, 167, 255, .55);
-  --portal-other: var(--portal-orange);
-  position: absolute; width: 100px; height: 172px;
-  color: var(--portal-blue);
-}
-.portal-orange { --portal-core: #fff1d2; --portal-glow: rgba(255, 157, 46, .55); --portal-other: var(--portal-blue); color: var(--portal-orange); }
+/* profile: service status */
+.status-grid { display: grid; gap: 14px; }
+.status-cmd { font-size: .8125rem; color: var(--ok); padding: 1px 6px; border: 1px solid rgba(63, 210, 122, .4); border-radius: 3px; }
+.svc-list { display: grid; gap: 4px; }
+.svc-list li { display: flex; align-items: center; gap: 8px; }
+.svc-list li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
 
-/* light spill on the surrounding wall */
-.portal::before {
-  content: ""; position: absolute; inset: -45% -80%;
-  background: radial-gradient(ellipse closest-side, var(--portal-glow), transparent 75%);
-  opacity: .8; animation: spill 2.6s ease-in-out infinite alternate;
-}
-@keyframes spill { from { opacity: .65; } to { opacity: .95; } }
+/* contact: a terminal */
+.terminal { border-radius: 8px; border: 1px solid var(--line); background: #070a0e; overflow: hidden; box-shadow: 0 20px 50px -25px #000; }
+.term-bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--panel); font: .8125rem var(--mono); color: var(--ink-muted); }
+.term-bar span { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.term-body { padding: 16px; }
+.term-line { color: var(--ok); }
+.term-text { margin-top: 10px; max-width: 60ch; }
 
-/* what you see through it: the room on the other side */
-.portal-view {
-  position: absolute; inset: 7% 12.5%; border-radius: 50%; overflow: hidden;
-  background:
-    radial-gradient(ellipse closest-side, transparent 42%, var(--portal-glow) 78%, currentColor 100%),
-    /* recursion: the other portal, seen far away through this one */
-    radial-gradient(ellipse 15% 22% at 50% 52%, transparent 62%, var(--portal-other) 72%, transparent 86%),
-    radial-gradient(ellipse 15% 22% at 50% 52%, rgba(255, 255, 255, .9) 40%, transparent 62%),
-    linear-gradient(transparent 74%, #2b3034 74% 78%, #1a1d20 78%),
-    linear-gradient(rgba(40, 48, 54, .35) 2px, transparent 2px) 0 0 / 30px 30px,
-    linear-gradient(90deg, rgba(40, 48, 54, .35) 2px, transparent 2px) 0 0 / 30px 30px,
-    linear-gradient(175deg, #fbfcfd 20%, #aab3ba);
-}
-/* faint ripple across the surface */
-.portal-view::after {
-  content: ""; position: absolute; inset: -40%;
-  background: conic-gradient(from 0deg, transparent 0 12%, rgba(255, 255, 255, .28) 18%, transparent 28% 45%,
-    rgba(255, 255, 255, .2) 52%, transparent 62% 78%, rgba(255, 255, 255, .25) 85%, transparent 94%);
-  mix-blend-mode: screen; animation: swirl 7s linear infinite;
-}
-.portal-rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-
-/* wall-mounted portals seen at an angle, like on the side walls of a chamber */
-.hero-scene .portal { bottom: 34px; width: 120px; height: 206px; }
-.hero-scene .portal-blue { left: 6%; transform: perspective(700px) rotateY(22deg); }
-.hero-scene .portal-orange { right: 6%; transform: perspective(700px) rotateY(-22deg); }
-@keyframes swirl { to { transform: rotate(360deg); } }
-
-/* ---------- Space finale (chamber 06) ---------- */
-.space {
-  --surface: rgba(10, 16, 32, .82);
-  --surface-2: rgba(255, 255, 255, .06);
-  --line: rgba(255, 255, 255, .22);
-  --ink: var(--space-ink);
-  --ink-muted: var(--space-muted);
-  --blue: #8fcbff;
-  --orange: #ffb067;
-  color: var(--ink);
-  background:
-    radial-gradient(ellipse 60% 40% at 20% 30%, rgba(80, 60, 140, .22), transparent 70%),
-    radial-gradient(ellipse 50% 35% at 85% 20%, rgba(30, 90, 160, .2), transparent 70%),
-    linear-gradient(var(--space) 0%, var(--space-2) 100%);
-  padding: 130px 0 230px;
-  min-height: 85vh;
-  overflow: hidden;
-}
-.space::before { display: none; }
-.space::after { display: none; }
-.space .chamber-head { background: var(--surface); box-shadow: 0 0 30px rgba(39, 167, 255, .15); }
-.space .sign-bar span { background: var(--portal-orange); }
-.space .sign-icons li { background: var(--space-ink); color: var(--space); }
-.space .panel::before, .space .panel::after { opacity: .5; }
-.space .btn-ghost { background: transparent; color: var(--ink); }
-.space .btn-ghost:hover { background: rgba(255, 255, 255, .1); }
-.space :focus-visible { outline-color: #fff; box-shadow: 0 0 0 4px var(--portal-blue); }
-.space a:not(.btn) { color: var(--blue); }
-
-/* the ceiling of the last chamber, torn open onto the sky */
-.breach {
-  position: absolute; inset: 0 0 auto; height: 80px; z-index: 1;
-  background:
-    linear-gradient(var(--wall-seam) 2px, transparent 2px),
-    linear-gradient(90deg, var(--wall-seam) 2px, transparent 2px),
-    var(--wall);
-  background-size: var(--tile) var(--tile);
-  clip-path: polygon(0 0, 100% 0, 100% 30%, 96% 48%, 92% 40%, 84% 62%, 79% 44%, 73% 75%, 62% 45%, 55% 66%, 51% 82%, 46% 58%, 40% 50%, 33% 70%, 29% 60%, 18% 40%, 13% 58%, 9% 50%, 4% 66%, 0 35%);
-  filter: drop-shadow(0 4px 0 #000);
-}
-.space-sky { position: absolute; inset: 0; pointer-events: none; }
-
-.stars { position: absolute; inset: 0; }
-.stars-far {
-  background-image:
-    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 28% 62%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 57% 38%, #cfe3ff 50%, transparent 51%),
-    radial-gradient(1px 1px at 69% 22%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 91% 9%, #ffe9cf 50%, transparent 51%),
-    radial-gradient(1px 1px at 7% 47%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 36% 33%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 63% 70%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 88% 76%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 47% 88%, #fff 50%, transparent 51%);
-  background-size: 260px 220px;
-  opacity: .7;
-}
-.stars-near {
-  background-image:
-    radial-gradient(1.5px 1.5px at 44% 12%, #fff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 81% 54%, #fff 50%, transparent 51%),
-    radial-gradient(2px 2px at 19% 80%, #dce9ff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 66% 30%, #fff 50%, transparent 51%);
-  background-size: 430px 360px;
-  animation: twinkle 4s ease-in-out infinite alternate;
-}
-@keyframes twinkle { from { opacity: .45; } to { opacity: 1; } }
-
-/* Earth: lit from the left, atmosphere rim, night side to the right */
-.earth {
-  position: absolute; top: 100px; right: 8%;
-  width: 84px; height: 84px; border-radius: 50%;
-  background:
-    radial-gradient(ellipse 34% 20% at 62% 40%, #3f7f4a 60%, transparent 63%),
-    radial-gradient(ellipse 20% 30% at 32% 64%, #5a9a5e 60%, transparent 63%),
-    radial-gradient(ellipse 45% 8% at 45% 25%, rgba(255, 255, 255, .7) 50%, transparent 55%),
-    radial-gradient(ellipse 40% 7% at 55% 75%, rgba(255, 255, 255, .55) 50%, transparent 55%),
-    radial-gradient(circle at 30% 30%, #5bb0ff, #1d58ad 55%, #0a1d40 100%);
-  box-shadow:
-    inset -22px -8px 30px rgba(0, 0, 0, .88),
-    inset 3px 2px 6px rgba(190, 225, 255, .6),
-    0 0 24px rgba(110, 170, 255, .5);
-}
-.drift-cube {
-  position: absolute; top: 46%; left: 6%; width: 44px; height: 44px;
-  animation: drift 18s ease-in-out infinite alternate;
-}
-.drift-cube .cube3d { --s: 30px; filter: brightness(.8); }
-@keyframes drift {
-  from { transform: translate(0, 0) rotate(-12deg); }
-  to { transform: translate(40px, -30px) rotate(28deg); }
-}
-
-.moon-ground { position: absolute; left: 0; bottom: 0; width: 100%; height: 200px; }
-.moon-ground .ground { fill: url(#g-ground); }
-.moon-ground .crater { fill: url(#g-crater); }
-.portal.portal-moon {
-  width: 170px; height: 290px;
-  left: auto; right: 12%; bottom: -10px;
-  transform: perspective(500px) rotateX(var(--flat));
-  transform-origin: 50% 100%;
-}
-.portal-moon .portal-view {
-  background:
-    radial-gradient(ellipse closest-side, transparent 50%, var(--portal-glow) 85%, currentColor 100%),
-    linear-gradient(rgba(40, 48, 54, .35) 2px, transparent 2px) 0 0 / 30px 30px,
-    linear-gradient(90deg, rgba(40, 48, 54, .35) 2px, transparent 2px) 0 0 / 30px 30px,
-    linear-gradient(#e9edf0, #9aa4ab);
-}
-.panel-space { max-width: 760px; backdrop-filter: blur(4px); position: relative; z-index: 2; }
-.space .chamber-inner { z-index: 2; }
-.space-lead { font-size: 1.125rem; max-width: 60ch; }
-
-/* ---------- Footer: end credits plate ---------- */
-.site-footer {
-  color: var(--strip-ink);
-  background:
-    linear-gradient(rgba(255, 255, 255, .06), transparent 30%),
-    linear-gradient(#262b2f, #15181a);
-  border-top: 3px solid #000;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
-}
-.footer-inner {
-  max-width: 1160px; margin: 0 auto; padding: 22px 16px 26px;
-  display: grid; gap: 18px;
-}
-.footer-name { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.125rem; }
-.footer-id p + p { color: var(--strip-muted); margin-top: 2px; }
+/* ---------- Footer ---------- */
+.site-footer { border-top: 1px solid var(--line); background: var(--bg-2); margin-top: 40px; }
+.footer-inner { max-width: 1440px; margin: 0 auto; padding: 22px 16px 28px; display: grid; gap: 12px; }
+.footer-name { font-weight: 650; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .footer-links a {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, .2); border-radius: var(--radius);
-  color: var(--strip-ink); text-decoration: none; font-weight: 600;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 6px 12px; border-radius: var(--radius);
+  border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 600;
 }
-.footer-links a:hover { border-color: var(--portal-orange); background: rgba(255, 157, 46, .12); }
-.footer-meta { color: var(--strip-muted); }
-.footer-meta p + p { margin-top: 4px; }
-.footer-meta a { color: #fff; }
-.site-footer :focus-visible { outline-color: #fff; box-shadow: 0 0 0 4px var(--btn-blue); }
+.footer-links a:hover { border-color: var(--accent); }
+.footer-meta { color: var(--ink-muted); }
 
-/* narrator lives only in the JS layer */
-.narrator { display: none; }
+/* ---------- Rack (drawn by app.js) ---------- */
+.rack-scene { position: relative; perspective: 1800px; perspective-origin: 50% 40%; overflow: hidden; }
+.rack text { font-family: var(--mono); }
+.rack {
+  position: relative; transform-style: preserve-3d; margin: 0 auto;
+  width: var(--rw); height: var(--rh);
+  will-change: transform;
+}
+.rack-face { position: absolute; inset: 0; backface-visibility: hidden; }
+.rack-front { transform: translateZ(calc(var(--rd) / 2)); }
+.rack-front svg, .rack-cables svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rack-cables { position: absolute; inset: 0; transform: translateZ(calc(var(--rd) / 2 + 14px)); pointer-events: none; }
+.rack-back { transform: translateZ(calc(var(--rd) / -2)); background: #06090c; }
+.rack-side {
+  position: absolute; top: 0; width: var(--rd); height: 100%;
+  background:
+    repeating-linear-gradient(transparent 0 18px, rgba(255, 255, 255, .03) 18px 20px),
+    linear-gradient(90deg, #11171e, #1c252f 60%, #141b22);
+}
+.rack-left { left: calc(var(--rd) / -2); transform: rotateY(-90deg); }
+.rack-right { right: calc(var(--rd) / -2); transform: rotateY(90deg); }
+.rack-top, .rack-bottom {
+  position: absolute; left: 0; width: 100%; height: var(--rd);
+  background: linear-gradient(#202a35, #10161c);
+}
+.rack-top { top: calc(var(--rd) / -2); transform: rotateX(90deg); }
+.rack-bottom { bottom: calc(var(--rd) / -2); transform: rotateX(-90deg); background: #070a0d; }
+/* the console tray of kvm-01 slides out in 3D */
+.kvm-tray {
+  position: absolute; left: 5%; right: 5%; transform-origin: 50% 100%;
+  transform: translateZ(calc(var(--rd) / 2 + 2px)); transition: transform .7s cubic-bezier(.2, .8, .2, 1);
+  transform-style: preserve-3d;
+}
+.kvm-tray.is-out { transform: translateZ(calc(var(--rd) / 2 + 150px)); }
+.kvm-lid {
+  position: absolute; left: 0; right: 0; bottom: 100%; height: 520%; transform-origin: 50% 100%;
+  transform: rotateX(-90deg); transition: transform .7s .45s cubic-bezier(.2, .8, .2, 1);
+  background: linear-gradient(#1c2430, #121820); border: 2px solid #2b3540; border-radius: 3px;
+  display: grid; place-items: center;
+}
+.kvm-tray.is-out .kvm-lid { transform: rotateX(-8deg); }
+/* folded away, the screen would show as a thin line across the rack */
+.kvm-tray:not(.is-out) .kvm-lid { opacity: 0; transition: transform .4s, opacity .2s .2s; }
+.kvm-screen {
+  width: 92%; height: 84%; border-radius: 2px; background: #020406;
+  font: 9px/1.35 var(--mono); color: var(--ok); padding: 6px; overflow: hidden;
+  box-shadow: inset 0 0 12px rgba(63, 210, 122, .15);
+}
+.kvm-deck { height: 100%; background: linear-gradient(#2b3540, #1a2129); border-radius: 2px; }
+.rack-log {
+  margin: 12px auto 0; max-width: 520px; padding: 8px 12px; border-radius: var(--radius);
+  background: #05080b; border: 1px solid var(--line); color: var(--ok); font-size: .875rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rack-log::before { content: "> "; color: var(--ink-muted); }
+
+/* LED animations inside the rack SVG */
+@keyframes blink { 50% { opacity: .25; } }
+@keyframes flick { 0%, 100% { opacity: 1; } 30% { opacity: .2; } 34% { opacity: 1; } 70% { opacity: .5; } }
+.rack .act { animation: flick 1.3s steps(1) infinite; }
+.rack .slow { animation: blink 2.2s steps(1) infinite; }
 
 /* ---------- Breakpoints ---------- */
 @media (min-width: 640px) {
-  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .portal { width: 120px; height: 206px; }
-  .earth { width: 130px; height: 130px; }
+  .patch-grid, .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .servers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
 @media (min-width: 900px) {
-  .chamber { padding: 84px 0 80px; }
   .site-nav { width: auto; margin-left: auto; }
   .nav-list li { flex: none; }
   .footer-inner { grid-template-columns: 1fr auto; align-items: center; }
-  .footer-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 24px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .12); }
-  .footer-meta p + p { margin-top: 0; }
-  .hero-grid { grid-template-columns: 1.25fr 1fr; }
-  .hero-scene { min-height: 400px; }
-  .hero-scene .portal { width: 140px; height: 240px; }
-  .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .space { padding: 170px 0 270px; }
-  .moon-ground { height: 250px; }
-  .earth { width: 160px; height: 160px; top: 120px; }
+  .footer-meta { grid-column: 1 / -1; }
 }
-
-/* phones: tools and name share one row */
-@media (max-width: 639px) {
-  .brand-sub { display: none; }
-}
-@media (min-width: 900px) and (max-width: 1199px) {
-  .brand-text { display: none; }
-}
+@media (min-width: 900px) and (max-width: 1199px) { .brand-text { display: none; } }
 @media (min-width: 1360px) {
   .tool-text { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 }
 
-/* ---------- JS layer (progressive enhancement) ---------- */
-@media (min-width: 900px) {
-  .js .narrator {
-    display: flex; align-items: center; gap: 12px;
-    /* top right, under the header: the bottom of the screen is the puzzle floor */
-    position: fixed; right: 16px; top: 150px; z-index: 30;
-    max-width: 420px; padding: 10px 14px;
-    background: rgba(20, 24, 28, .92); color: #f2f4f5;
-    border-radius: var(--radius); font-size: .9375rem; line-height: 1.4;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, .3);
-    transition: opacity .2s ease;
-    pointer-events: none;
+/* small screens: the rack is a picture at the top of the page */
+@media (max-width: 1099px) {
+  .js .rack-col { display: block; order: -1; padding-top: 18px; }
+  .js main { display: flex; flex-direction: column; }
+  .js .rack-scene { height: min(52vh, 440px); }
+}
+/* wide screens: the CV on the left, the rack stays on the right */
+@media (min-width: 1100px) {
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+  .story { max-width: 680px; }
+  .js .rack-col {
+    display: flex; flex-direction: column; justify-content: center;
+    position: sticky; top: var(--header-h); height: calc(100vh - var(--header-h)); padding: 18px 0;
   }
-  .js .narrator.is-hidden { opacity: 0; }
-}
-.narrator-eye {
-  flex: none; width: 22px; height: 22px; border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 18%, #ffcf6a 22%, #e07a00 55%, #2a1600 70%);
-  box-shadow: 0 0 10px #ff9d2e;
-}
-
-/* portal teleport effect for in-page navigation */
-.portal-fx {
-  position: fixed; z-index: 90; pointer-events: none;
-  width: 84px; height: 144px; margin: -72px 0 0 -42px;
-  animation: portal-open .18s ease-out forwards;
-}
-.portal-fx .portal { position: absolute; inset: 0; width: 100%; height: 100%; }
-.portal-fx.is-closing { animation: portal-close .18s ease-in forwards; }
-@keyframes portal-open { from { transform: scale(0, .2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes portal-close { from { transform: scale(1); opacity: 1; } to { transform: scale(0, .2); opacity: 0; } }
-
-/* ---------- Level scenes ----------
-   Each chamber ends with its own puzzle and an exit door. The markup
-   shows the solved state; with JS, the level starts unsolved and is
-   cleared when the reader reaches it (see app.js). */
-/* clip, not hidden: keeps the sticky header and vertical overflow working */
-.chamber { --pad-b: 60px; padding-bottom: var(--pad-b); overflow-x: clip; }
-.space { --pad-b: 230px; }
-@media (min-width: 900px) {
-  .chamber { --pad-b: 80px; }
-  .space { --pad-b: 270px; }
-  .level-scene { height: 170px; }
-}
-.level-scene {
-  --metal: linear-gradient(#4a5258, #2b3034);
-  --exit-w: 78px;
-  position: relative; height: 150px; margin: 72px 0 calc(16px - var(--pad-b));
-  pointer-events: none;
-}
-.scene-decor { position: absolute; inset: 0; }
-.scene-decor > * { position: absolute; }
-.level-scene .icon { width: 28px; height: 28px; }
-
-/* exit door with its status sign */
-.exit { right: 2%; bottom: 0; width: var(--exit-w); height: 132px; }
-.exit-sign {
-  position: absolute; top: 0; left: 50%; width: 38px; height: 22px; margin-left: -19px;
-  display: grid; place-items: center; border-radius: 3px;
-  background: var(--metal-2); color: var(--portal-orange);
-  box-shadow: 0 0 10px rgba(255, 157, 46, .6);
-  transition: color .3s, box-shadow .3s;
-}
-.exit-sign .icon { width: 16px; height: 16px; stroke-width: 3; }
-.exit-door {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 102px; overflow: hidden;
-  border: 5px solid var(--metal-1); border-bottom: 0; border-radius: 10px 10px 0 0;
-  background: radial-gradient(ellipse at 50% 100%, #fff6e0, #9aa3aa 45%, #2b3034 100%);
-}
-.exit-door span {
-  position: absolute; top: 0; bottom: 0; width: 50%;
-  background: linear-gradient(90deg, #f4f6f7, #c4cbd0);
-  transition: transform .6s cubic-bezier(.6, 0, .2, 1) .2s;
-}
-.exit-door span:first-child { left: 0; border-right: 1px solid #7a848b; transform: translateX(-100%); }
-.exit-door span:last-child { right: 0; border-left: 1px solid #7a848b; transform: translateX(100%); }
-
-/* indicator wire from the puzzle to the door */
-.wire {
-  --from: 30%;
-  left: var(--from); right: calc(2% + var(--exit-w)); bottom: 4px; height: 6px;
-  background: radial-gradient(circle, currentColor 1.6px, transparent 2.2px) 0 50% / 11px 6px repeat-x;
-  color: var(--portal-orange);
-  transition: color .3s .1s;
+  .js .rack-scene { flex: 1; min-height: 0; }
+  .js .block { min-height: 92vh; padding-top: 72px; }
+  .js .hero { min-height: calc(100vh - var(--header-h)); display: flex; flex-direction: column; justify-content: center; }
+  .patch-grid, .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .servers { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* level 01: cube dropper and floor button */
-.dropper {
-  left: 26%; top: -30px; width: 54px; height: 62px; margin-left: -4px;
-  border: 4px solid var(--metal-1); border-top: 0; border-radius: 0 0 10px 10px;
-  background: linear-gradient(90deg, rgba(190, 225, 255, .35), rgba(255, 255, 255, .6) 40%, rgba(190, 225, 255, .25));
+/* ---------- JS layer ---------- */
+/* LEDs of sections not reached yet are off */
+.js .block:not(.is-linked) .block-port .led { background: #3a4552; box-shadow: none; }
+.js .packet {
+  display: block; position: absolute; left: 7px; top: 0; width: 16px; height: 16px; margin-top: -8px;
+  border-radius: 50%; background: #fff; z-index: 2;
+  box-shadow: 0 0 0 3px var(--c-fiber), 0 0 18px 6px rgba(57, 197, 207, .8);
 }
-.level-cube {
-  left: 26%; bottom: 14px; width: 46px; height: 46px;
-  transition: transform .55s cubic-bezier(.55, 0, .9, .4), opacity .3s;
-}
-.level-cube .cube3d { --s: 32px; }
-.floor-button {
-  left: calc(26% - 17px); bottom: 0; width: 80px; height: 14px;
-  background: var(--metal); border-radius: 4px 4px 0 0;
-}
-.floor-button::before {
-  content: ""; position: absolute; left: 6px; right: 6px; top: -2px; height: 10px; border-radius: 50%;
-  background: #ff5a45; box-shadow: 0 0 12px #ff5a45;
-  transition: background .3s, box-shadow .3s;
-}
-.level-competences .wire { --from: calc(26% + 63px); }
+.js .hop::before { box-shadow: none; transition: box-shadow .3s, border-color .3s; }
+.js .hop.is-hit::before { border-color: var(--ok); box-shadow: inset 3px 0 0 -1px var(--ok), 0 0 12px rgba(63, 210, 122, .5); }
+.js .hop { opacity: .55; transition: opacity .3s; }
+.js .hop.is-hit { opacity: 1; }
+/* drawers slide out of the rack */
+.js .server .srv-body { animation: drawer .35s ease-out; }
+@keyframes drawer { from { opacity: 0; transform: perspective(600px) translateZ(-60px) rotateX(-12deg); } }
+.js .server[open] { box-shadow: 0 16px 30px -14px #000, 0 0 0 1px rgba(63, 210, 122, .35); }
 
-/* level 02: light bridge over a pit */
-.pit {
-  left: 32%; width: 36%; bottom: -16px; height: 20px;
-  background: linear-gradient(#000, #0b0d0f); box-shadow: inset 0 6px 8px rgba(0, 0, 0, .9);
-}
-.bridge-emitter {
-  left: calc(32% - 30px); bottom: 0; width: 30px; height: 36px;
-  background: var(--metal); border-radius: 4px 4px 0 0;
-}
-.bridge-emitter::after {
-  content: ""; position: absolute; right: -3px; top: 20px; width: 6px; height: 12px; border-radius: 3px;
-  background: var(--portal-blue); box-shadow: 0 0 10px var(--portal-blue);
-}
-.light-bridge {
-  left: 32%; width: 36%; bottom: 14px; height: 10px; transform-origin: left center;
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .5) 0 2px, transparent 2px 16px),
-    linear-gradient(rgba(170, 225, 255, .95), rgba(39, 167, 255, .55));
-  box-shadow: 0 0 16px 2px rgba(39, 167, 255, .7);
-  transition: transform .6s ease-out;
-}
-.level-experiences .wire { --from: 68%; }
-
-/* level 03: laser to a receiver */
-.laser-emitter, .laser-catcher {
-  bottom: 30px; width: 36px; height: 36px; border-radius: 4px;
-  background: var(--metal);
-}
-.laser-emitter { left: 4%; }
-.laser-catcher { left: 70%; }
-.laser-emitter::after, .laser-catcher::after {
-  content: ""; position: absolute; top: 11px; width: 14px; height: 14px; border-radius: 50%;
-  background: #ff3b30; box-shadow: 0 0 12px 2px #ff3b30;
-  transition: background .3s, box-shadow .3s;
-}
-.laser-emitter::after { right: -4px; }
-.laser-catcher::after { left: -4px; }
-.laser-beam {
-  left: calc(4% + 36px); width: calc(66% - 36px); bottom: 46px; height: 4px; transform-origin: left center;
-  background: linear-gradient(#ffb3ad, #ff3b30); border-radius: 2px;
-  box-shadow: 0 0 8px 2px rgba(255, 59, 48, .8);
-  transition: transform .45s ease-out;
-}
-.laser-catcher::before { /* support pole */
-  content: ""; position: absolute; left: 14px; top: 36px; width: 8px; height: 30px; background: var(--metal-1);
-}
-.level-projets .wire { --from: calc(70% + 36px); }
-
-/* level 04: launch plate, trajectory and ledge */
-.launch-plate {
-  left: 8%; bottom: 0; width: 90px; height: 12px; border-radius: 4px 4px 0 0;
-  background: var(--metal);
-}
-.launch-plate::before {
-  content: ""; position: absolute; left: 8px; right: 8px; top: -3px; height: 6px; border-radius: 3px;
-  background: repeating-linear-gradient(90deg, #fff 0 6px, var(--portal-blue) 6px 12px);
-  box-shadow: 0 0 10px var(--portal-blue);
-}
-.level-formation { --arc-w: 34%; }
-.launch-arc { left: calc(8% + 45px); bottom: 10px; width: var(--arc-w); height: 110px; overflow: visible; }
-.launch-arc path {
-  fill: none; stroke: var(--portal-blue); stroke-width: 3; stroke-linecap: round;
-  stroke-dasharray: 2 10; vector-effect: non-scaling-stroke;
-  transition: opacity .5s;
-}
-.ledge {
-  left: calc(8% + 25px + var(--arc-w) * .95); bottom: 0; width: 70px; height: 60px;
-  background:
-    linear-gradient(rgba(255, 255, 255, .18) 2px, transparent 2px),
-    var(--metal);
-  border-radius: 3px 3px 0 0;
-}
-.level-cube-ledge { left: calc(8% + 37px + var(--arc-w) * .95); bottom: 60px; }
-.level-formation .wire { --from: calc(8% + 95px + var(--arc-w) * .95); }
-@media (min-width: 640px) { .level-formation { --arc-w: 50%; } }
-
-/* level 05: gel pipes and puddles */
-.gel-pipe {
-  top: -30px; width: 22px; height: 58px; margin-left: -11px;
-  background: linear-gradient(90deg, #2b3034, #59626a 45%, #2b3034); border-radius: 0 0 6px 6px;
-}
-.gel-pipe::after {
-  content: ""; position: absolute; left: 5px; bottom: -10px; width: 12px; height: 14px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
-}
-.gel-pipe-blue { left: 21%; }
-.gel-pipe-orange { left: 55%; }
-.gel-pipe-blue::after { background: #2f8fff; }
-.gel-pipe-orange::after { background: #ff8a00; }
-.gel {
-  bottom: 0; height: 9px; border-radius: 6px 6px 0 0; transform-origin: center bottom;
-  transition: transform .6s ease-out;
-}
-.gel-blue {
-  left: 8%; width: 26%;
-  background: radial-gradient(ellipse at 30% 0, #9fd0ff, #2f8fff 60%, #1660c9);
-  box-shadow: 0 0 10px rgba(47, 143, 255, .6);
-}
-.gel-orange {
-  left: 40%; width: 30%;
-  background: radial-gradient(ellipse at 70% 0, #ffd08a, #ff8a00 60%, #c75a00);
-  box-shadow: 0 0 10px rgba(255, 138, 0, .6);
-}
-.level-profil .wire { --from: 70%; }
-
-/* unsolved state, only when JS can solve it */
-.game .level-scene:not(.is-cleared) .exit-door span { transform: none; }
-.game .level-scene:not(.is-cleared) .exit-sign { color: #5b636a; box-shadow: none; }
-.game .level-scene:not(.is-cleared) .wire { color: #8b98a3; }
-.game .level-competences:not(.is-cleared) .floor-button::before { background: #8a2a20; box-shadow: none; }
-.game .level-projets:not(.is-cleared) .laser-beam { transform: rotate(-28deg) scaleX(.5); }
-.game .level-projets:not(.is-cleared) .laser-catcher::after { background: #5b2a27; box-shadow: none; }
-.game .level-formation:not(.is-cleared) .launch-arc path { opacity: .3; }
-
-/* plates are wall panels on articulated arms: they slide out of the back
-   wall when a level starts, and stay held by their arm */
-@media (prefers-reduced-motion: no-preference) {
-  .game .chamber .panel {
-    transition: transform .7s cubic-bezier(.3, 1.35, .5, 1), opacity .25s ease-out;
-  }
-  .game .chamber:not(.is-in) .panel,
-  .game .chamber:not(.is-unlocked) .panel {
-    opacity: 0; transform: translateZ(-620px);
-  }
-  .game .chamber .panel:nth-child(2) { transition-delay: .08s; }
-  .game .chamber .panel:nth-child(3) { transition-delay: .16s; }
-  .game .chamber .panel:nth-child(4) { transition-delay: .24s; }
-  .game .chamber .panel:nth-child(5) { transition-delay: .32s; }
-  .game .chamber .panel:nth-child(6) { transition-delay: .4s; }
-}
-@media (min-width: 900px) {
-  .game .room .panel { transform-style: preserve-3d; }
-  /* the arm: a piston running from the top of the plate up into the wall */
-  .game .room .panel:not(li)::before { display: none; }
-  .game .grid-3 > .panel:nth-child(-n+3)::before,
-  .game .grid-2 > .panel:nth-child(-n+2)::before { display: block; }
-  /* only the top row shows its arm: lower arms would cross the plates above */
-  .game .grid-3 > .panel:nth-child(-n+3)::before,
-  .game .grid-2 > .panel:nth-child(-n+2)::before {
-    left: 50%; top: auto; bottom: 100%; width: 30px; height: 560px; margin-left: -15px; border-radius: 0;
-    background:
-      repeating-linear-gradient(transparent 0 46px, rgba(0, 0, 0, .55) 46px 52px),
-      linear-gradient(90deg, #6b747b, #2b3034 55%, #15181a);
-    transform-origin: center bottom; transform: rotateX(64deg);
-  }
-  /* dark backing plate, slightly behind the white face */
-  .game .room .panel:not(li)::after {
-    inset: 6px; width: auto; height: auto; border-radius: var(--radius);
-    background: #23282c; transform: translateZ(-14px);
-  }
-}
-
-/* ---------- Game mode (JS, not classic): one level per screen ----------
-   No page scroll: the header stays, the active chamber fills the rest of
-   the screen, its content scrolls inside .room if it has to. */
-/* clip, not hidden: nothing (focus, scroll restoration) may scroll the screen */
-html.game { overflow: hidden; }
-.game body {
-  height: 100vh; height: 100dvh; overflow: hidden; overflow: clip;
-  display: flex; flex-direction: column;
-}
-.game .site-header { flex: none; position: relative; }
-.game main { flex: 1; min-height: 0; position: relative; }
-.game main:focus { outline: none; }
-.game .chamber { position: absolute; inset: 0; padding: 0; display: none; overflow: hidden; }
-.game .chamber.is-active { display: block; }
-.game .chamber-inner { height: 100%; display: flex; flex-direction: column; padding-top: 34px; }
-.game .chamber-head { flex: none; margin-bottom: 12px; padding: 10px 14px; }
-.game .chamber-num { font-size: 2.75rem; }
-.game .room {
-  flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
-  margin: 0 -8px; padding: 4px 8px 20px;
-  /* fade at the bottom hints that the room scrolls */
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
-  mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
-  scrollbar-width: thin; scrollbar-color: var(--ink-muted) transparent;
-}
-.game .level-scene { flex: none; height: 132px; margin: 6px 0 16px; }
-.game .dropper, .game .gel-pipe { top: -4px; }
-.game .hero .hero-grid { overflow-x: hidden; }
-
-.game .hero .chamber-inner { padding-top: 16px; }
-/* the arrival room is a grid (text | scene), not the flex column of other levels */
-.game .hero .hero-grid { display: grid; align-content: safe center; overflow-y: auto; padding-bottom: 16px; }
-.game .hero-scene { width: 100%; }
-.game .space .chamber-inner { padding-top: 96px; }
-.game .site-footer { display: none; }
-/* last level: the credits roll in as a translucent strip over the Moon */
-.game.at-end .site-footer {
-  display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
-  background: rgba(16, 19, 22, .82); backdrop-filter: blur(6px); border-top-width: 1px;
-}
-.game.at-end .footer-inner { padding: 10px 16px; gap: 8px; }
-.game.at-end .footer-id, .game.at-end .footer-meta p:nth-child(2) { display: none; }
-.game.at-end .footer-meta { border: 0; padding: 0; }
-@media (max-width: 899px) {
-  /* the contact panel already holds these links on small screens */
-  .game.at-end .footer-links { display: none; }
-}
-
-.game .test-progress { display: block; height: 3px; background: #000; }
-.game .test-progress-bar {
-  display: block; height: 100%; width: 0;
-  background: linear-gradient(90deg, var(--portal-blue), var(--portal-orange));
-  transition: width .3s ease-out;
-}
-.nav-list a.is-solved .nav-num { background: var(--portal-orange); color: #1d2226; border-color: var(--portal-orange); }
-.nav-list a[aria-current] .nav-num { color: #fff; border-color: var(--portal-blue); }
-
-/* in-world prompts */
-.puzzle-btn, .exit-btn {
-  position: absolute; z-index: 3; cursor: pointer; pointer-events: auto; font: 650 .9375rem/1.2 var(--font);
-}
-.puzzle-btn {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px 6px 6px;
-  border-radius: 20px; border: 1px solid #000; background: rgba(20, 24, 28, .92); color: #fff;
-  box-shadow: 0 0 0 0 rgba(39, 167, 255, .7);
-  animation: prompt 1.6s ease-out infinite;
-}
-.puzzle-btn:hover { background: #0b3f73; }
-.puzzle-btn .key {
-  width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%;
-  background: #fff; color: #1d2226; font-weight: 800;
-}
-@keyframes prompt { to { box-shadow: 0 0 0 12px rgba(39, 167, 255, 0); } }
-.is-cleared .puzzle-btn { display: none; }
-
-.exit-btn {
-  right: 2%; bottom: 0; width: 78px; height: 132px; padding: 0;
-  background: transparent; border: 0; border-radius: 10px 10px 0 0;
-}
-.exit-label {
-  position: absolute; right: 0; bottom: 140px; white-space: nowrap;
-  padding: 4px 10px; border-radius: 4px; background: var(--btn-orange); color: #fff;
-  opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s;
-}
-.is-cleared .exit-label { opacity: 1; transform: none; }
-.exit-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
-.exit-btn.is-locked { animation: locked .3s; }
-@keyframes locked { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-
-/* level change: step through an orange portal */
-.warp {
-  position: fixed; inset: 0; z-index: 95; pointer-events: none; overflow: hidden;
-  background: rgba(255, 246, 230, 0); transition: background .22s ease-in;
-}
-.warp::before {
-  content: ""; position: absolute; left: var(--x, 50%); top: var(--y, 50%);
-  width: 120px; height: 200px; margin: -100px 0 0 -60px; border-radius: 50%;
-  border: 8px solid var(--portal-orange); background: radial-gradient(ellipse, #fff 30%, #ffd9a3 70%);
-  box-shadow: 0 0 40px 12px var(--portal-orange), inset 0 0 30px var(--portal-orange);
-  transform: scale(0); transition: transform .26s cubic-bezier(.55, 0, .9, .45);
-}
-.warp.is-on { background: rgba(255, 246, 230, .9); }
-.warp.is-on::before { transform: scale(18); }
-
-@media (max-width: 899px) {
-  .game .nav-list a { min-width: 44px; padding: 4px 6px 12px; }
-}
-@media (max-width: 639px) {
-  .game .nav-label {
-    position: absolute; width: 1px; height: 1px; overflow: hidden;
-    clip: rect(0 0 0 0); white-space: nowrap;
-  }
-}
-@media (max-width: 899px) {
-  .game .chamber-inner { padding-top: 28px; }
-  .game .chamber-head { padding: 8px 12px; gap: 12px; }
-  .game .chamber-num { font-size: 2.25rem; padding-right: 12px; }
-  .game .chamber-title h2 { font-size: 1.375rem; }
-  .game .sign-icons { display: none; }
-  .game .hero-scene { min-height: 260px; }
-}
-
-/* the arrival room must fit one screen: text and scene side by side */
-@media (min-width: 600px) and (max-width: 899px) {
-  .game .hero-grid { grid-template-columns: 1.25fr 1fr; gap: 16px; }
-  .game .hero-scene { min-height: 300px; }
-  .game .hero-scene .portal { width: 92px; height: 160px; }
-  .game .hero h1 { font-size: 2.75rem; }
-}
-@media (min-width: 900px) {
-  .game .level-scene { height: 150px; }
-  .game .exit-btn { height: 132px; }
-}
-
-/* ---------- 3D rooms (game mode) ----------
-   Each level is a real box in CSS 3D: back wall, side walls, floor and
-   ceiling built by app.js (.stage, decorative). The camera (stage
-   rotation) follows the pointer or the gyroscope; the CV content floats
-   in front of the room and stays plain, readable HTML. */
-.stage { display: none; }
-.game main { perspective: 1400px; }
-.game .chamber {
-  --depth: 900px;
-  perspective: 1000px; perspective-origin: 50% 42%;
-  background: #0d1013;
-  transition: transform .3s cubic-bezier(.5, 0, .75, 0), opacity .3s ease-in;
-}
-.game .space { background: var(--space); }
-/* level change: fly forward into the room, the next one comes from the depth */
-.game .chamber.is-leaving { transform: translateZ(460px); opacity: 0; }
-.game .chamber.is-entering { transform: translateZ(-380px); opacity: 0; transition: none; }
-.game .chamber.is-active:not(.is-leaving) { transition-timing-function: cubic-bezier(.2, .8, .3, 1); transition-duration: .45s; }
-
-.game .stage {
-  display: block; position: absolute; inset: 0; pointer-events: none;
-  transform-style: preserve-3d; transform-origin: 50% 50% calc(var(--depth) / -2);
-}
-.game .chamber-inner { position: relative; z-index: 1; }
-.game .chamber::before, .game .chamber::after { z-index: 2; }
-
-.wall {
-  --tex:
-    linear-gradient(var(--wall-seam) 3px, transparent 3px) 0 0 / 120px 120px,
-    linear-gradient(90deg, var(--wall-seam) 3px, transparent 3px) 0 0 / 120px 120px,
-    linear-gradient(var(--wall-bevel) 1px, transparent 1px) 0 3px / 120px 120px,
-    linear-gradient(90deg, var(--wall-bevel) 1px, transparent 1px) 3px 0 / 120px 120px,
-    linear-gradient(155deg, transparent 35%, var(--wall-shade)) 0 0 / 120px 120px;
-  position: absolute; backface-visibility: hidden;
-}
-.wall-back {
-  inset: 0; transform: translateZ(calc(var(--depth) * -1));
-  background:
-    radial-gradient(ellipse 70% 60% at 50% 35%, rgba(255, 255, 255, .45), transparent 70%),
-    var(--tex), var(--wall);
-}
-/* restless wall tiles on pistons */
-.wall-back { transform-style: preserve-3d; }
-.move-tile {
-  position: absolute; width: 120px; height: 120px;
-  background: linear-gradient(155deg, #fff, var(--wall));
-  box-shadow: inset 0 0 0 3px var(--wall-seam), 0 0 0 1px rgba(0, 0, 0, .25);
-  animation: tile-shift 11s ease-in-out infinite;
-}
-@keyframes tile-shift {
-  0%, 55%, 100% { transform: translateZ(0); }
-  65%, 85% { transform: translateZ(90px) rotateX(8deg); box-shadow: inset 0 0 0 3px var(--wall-seam), 0 30px 40px rgba(0, 0, 0, .45); }
-}
-/* the level number, painted big on the back wall */
-.wall-back::after {
-  content: attr(data-num); position: absolute; right: 6%; bottom: 8%;
-  font: 200 clamp(10rem, 30vw, 22rem)/1 var(--font); letter-spacing: -.06em;
-  color: rgba(29, 34, 38, .14);
-}
-.wall-left, .wall-right { top: 0; height: 100%; width: var(--depth); }
-.wall-left {
-  left: 0; transform-origin: left center; transform: rotateY(90deg);
-  background:
-    linear-gradient(transparent 76%, #23282c 76%),
-    linear-gradient(90deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, .04)),
-    var(--tex), var(--wall);
-}
-.wall-right {
-  right: 0; transform-origin: right center; transform: rotateY(-90deg);
-  background:
-    linear-gradient(transparent 76%, #23282c 76%),
-    linear-gradient(270deg, rgba(0, 0, 0, .4), rgba(0, 0, 0, .06)),
-    var(--tex), var(--wall);
-}
-.wall-floor, .wall-ceil { left: 0; width: 100%; height: var(--depth); }
-.wall-floor {
-  bottom: 0; transform-origin: center bottom; transform: rotateX(90deg);
-  background:
-    linear-gradient(rgba(0, 0, 0, .55), rgba(0, 0, 0, .1)),
-    linear-gradient(rgba(255, 255, 255, .06) 2px, transparent 2px) 0 0 / 160px 160px,
-    linear-gradient(90deg, rgba(255, 255, 255, .06) 2px, transparent 2px) 0 0 / 160px 160px,
-    repeating-linear-gradient(90deg, #2b3034 0 5px, #1b1f22 5px 9px);
-}
-.wall-ceil {
-  top: 0; transform-origin: center top; transform: rotateX(-90deg);
-  background:
-    repeating-linear-gradient(90deg, transparent 0 18%, rgba(255, 255, 255, .95) 18% 20%, transparent 20% 38%),
-    linear-gradient(rgba(255, 255, 255, .2), rgba(0, 0, 0, .25)),
-    var(--tex), var(--wall);
-}
-/* glow of the ceiling light strips */
-.wall-ceil::after {
-  content: ""; position: absolute; inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 15%, rgba(210, 235, 255, .35) 17% 21%, transparent 23% 38%);
-  filter: blur(8px);
-}
-
-/* plates tilt toward the pointer, with a glare */
-.game .panel.is-tilting {
-  transition: transform .12s ease-out;
-  background-image: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .28), transparent 55%);
-  box-shadow: var(--shadow), 0 24px 40px -18px rgba(0, 0, 0, .55);
-}
-.game .room { perspective: 900px; }
-/* the arrival text sits on its own plate: it must stay readable over any wall */
-.game .hero-text {
-  padding: 22px 22px 24px; background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--radius); box-shadow: var(--shadow), 0 30px 60px -30px rgba(0, 0, 0, .6);
-}
-
-/* hero: the cube can be grabbed and spun, the blue portal is a door */
-.game .hero-cube { cursor: grab; pointer-events: auto; touch-action: none; }
-.game .hero-cube.is-grabbed { cursor: grabbing; }
-.game .hero-cube .cube3d { transition: none; }
-.game .hero-scene .portal-blue { cursor: pointer; pointer-events: auto; }
-.game .hero-scene .portal-blue:hover { filter: brightness(1.2); }
-
-.classic .stage { display: none !important; }
-
-/* ---------- One 3D world (game mode) ----------
-   Nothing is flat: the content, the puzzles and the props live in the
-   same space as the walls and turn with the camera. Plates hang in a
-   curve, puzzles stand on the floor deeper in the room, portals are
-   mounted on real walls, the cube sits on the floor. */
-.game .chamber-inner {
-  transform-style: preserve-3d;
-  transform-origin: 50% 50% calc(var(--depth) / -2);
-}
-.game .chamber::before, .game .chamber::after { display: none; } /* replaced by the 3D room */
-.game .chamber-head { transform: translateZ(50px); }
-/* deeper in the room than the plates; the gap above keeps it from hiding behind them */
-.game .level-scene { transform: translateZ(-60px); transform-style: preserve-3d; margin: 30px 0 0; }
-.game .puzzle-btn { font-size: 1.125rem; transform: translateZ(40px); }
-.game .exit-label { font-size: 1.125rem; }
-.game .laser-beam { transition: transform .12s linear; }
-.game .level-projets.is-aimed .laser-catcher::after { background: #ff8078; box-shadow: 0 0 18px 6px #ff3b30; }
-.game .level-projets:not(.is-cleared) .laser-emitter { cursor: crosshair; }
-
-/* other cube faces (cubes that can be spun need all six) */
-.cube-back { --face: #8a9298; --bumper: #343a3f; transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
-.cube-left { --face: #a9b1b7; --bumper: #454c52; transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
-.cube-bottom { --face: #7b8389; --bumper: #2e3438; transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
-.cube-back::after, .cube-left::after, .cube-bottom::after {
-  content: ""; position: absolute; left: 50%; top: 50%; width: 40%; height: 40%; margin: -20% 0 0 -20%;
-  border-radius: 50%; background: radial-gradient(circle, rgba(255, 170, 70, .55), transparent 70%);
-}
-
-/* props mounted in the room: wide screens only */
-.wall .portal, .wall .observation, .stage-cube { display: none; }
-
-@media (min-width: 900px) {
-  .game .level-scene { transform: translateZ(-130px); margin-top: 64px; }
-  .game .puzzle-btn { font-size: 1.3125rem; min-height: 48px; }
-  .game .puzzle-btn .key { width: 34px; height: 34px; }
-  .game .exit-label { font-size: 1.3125rem; }
-
-  /* plates are held in a curve around the viewer, and shift on their arms
-     now and then, like the restless walls of the facility */
-  .game .room { perspective: 1500px; margin: 0 -48px; padding: 44px 48px 28px; }
-  .game .room .panel { --pose: translateZ(0); }
-  .game .grid-3 > .panel:nth-child(3n+1),
-  .game .grid-2 > .panel:nth-child(odd),
-  .game .timeline > .panel:nth-child(odd) { --pose: rotateY(13deg) translateZ(18px); }
-  .game .grid-3 > .panel:nth-child(3n),
-  .game .grid-2 > .panel:nth-child(even),
-  .game .timeline > .panel:nth-child(even) { --pose: rotateY(-13deg) translateZ(18px); }
-  .game .grid-3 > .panel:nth-child(3n+2) { --pose: translateZ(-34px); }
-  .game .room .panel-flat { --pose: rotateX(7deg) translateZ(-10px); }
-  .game .chamber.is-in.is-unlocked .room .panel {
-    transform: var(--pose);
-    animation: plate-idle 9s ease-in-out 2.5s infinite;
-  }
-  .game .chamber.is-in.is-unlocked .room .panel:nth-child(2n) { animation-duration: 12s; animation-delay: 4s; }
-  .game .chamber.is-in.is-unlocked .room .panel:nth-child(3n) { animation-duration: 15s; animation-delay: 6s; }
-  .game .chamber.is-in.is-unlocked .room .panel.is-tilting { animation: none; }
-
-  /* arrival room: the flat scene gives way to real props */
-  .game .hero-scene { display: none; }
-  .game .hero .hero-grid { grid-template-columns: minmax(0, 540px); justify-content: start; }
-  .game .hero-text { transform: rotateY(9deg) translateZ(30px); transform-origin: left center; }
-
-  .game .wall .portal, .game .wall .observation, .game .stage-cube { display: block; }
-  .game .wall-back .observation {
-    top: 7%; left: 50%; width: 44%; height: 13%; transform: translateX(-50%);
-  }
-  .game .wall-back .portal-orange { left: 60%; top: 26%; width: 250px; height: 56%; transform: none; }
-  .game .wall-right .portal-blue {
-    left: 38%; top: 14%; width: 330px; height: 58%; transform: none;
-    cursor: pointer; pointer-events: auto;
-  }
-  .game .wall-right .portal-blue:hover { filter: brightness(1.2); }
-
-  .stage-cube {
-    position: absolute; left: 58%; bottom: 0; width: 120px; height: 120px;
-    transform: translateZ(-430px); transform-style: preserve-3d;
-    pointer-events: auto; cursor: grab; touch-action: none;
-    transition: transform .25s ease-out;
-  }
-  .stage-cube .cube3d { --s: 120px; transform: rotateY(-32deg); transition: none; }
-  /* lifted off the floor while you hold it */
-  .stage-cube.is-grabbed { cursor: grabbing; transform: translateZ(-430px) translateY(-70px); }
-  .stage-cube::after {
-    content: ""; position: absolute; left: -35%; right: -35%; bottom: -60%; height: 120%;
-    background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent);
-    transform: rotateX(90deg);
-  }
-}
-
-/* ---------- Puzzles (game mode) ----------
-   Real mechanics: place linked portals on white surfaces, redirect a
-   light bridge, aim a laser, time a launch, lay gels. app.js adds the
-   interactive parts (.surf, .tile, gauge) and runs the outcome. */
-.puzzle-hint { display: none; }
-.game .level-scene { margin-top: 132px; }
-.game .puzzle-hint {
-  display: block; position: absolute; left: 0; right: 0; bottom: calc(100% + 60px); margin: 0;
-  padding: 6px 10px; border-radius: var(--radius);
-  background: rgba(20, 24, 28, .92); color: #f2f4f5; line-height: 1.35;
-  pointer-events: auto;
-}
-.game .puzzle-btn { left: auto; top: auto; right: 0; bottom: calc(100% + 8px); }
-.game .exit-label { right: calc(100% + 8px); bottom: 44px; }
-
-/* portal surfaces: dashed white panels, a linked portal once clicked */
-.surf, .tile {
-  position: absolute; z-index: 2; padding: 0; cursor: pointer; pointer-events: auto;
-  border: 2px dashed #6f7d89; border-radius: 3px;
-  background: linear-gradient(#ffffff, #dde3e7);
-}
-/* comfortable hit area around thin panels */
-.surf::after, .tile::after { content: ""; position: absolute; inset: -14px -6px; }
-.level-scene[data-next="blue"] .surf:hover, .level-scene[data-next="blue"] .surf:focus-visible { border-color: var(--portal-blue); box-shadow: 0 0 10px var(--portal-blue); }
-.level-scene[data-next="orange"] .surf:hover, .level-scene[data-next="orange"] .surf:focus-visible { border-color: var(--portal-orange); box-shadow: 0 0 10px var(--portal-orange); }
-.surf[data-portal="blue"], .surf[data-portal="orange"] { border-style: solid; border-radius: 50%; }
-.surf[data-portal="blue"] {
-  border-color: var(--portal-blue); background: radial-gradient(ellipse closest-side, #fff 30%, var(--portal-blue));
-  box-shadow: 0 0 14px 4px var(--portal-blue);
-}
-.surf[data-portal="orange"] {
-  border-color: var(--portal-orange); background: radial-gradient(ellipse closest-side, #fff 30%, var(--portal-orange));
-  box-shadow: 0 0 14px 4px var(--portal-orange);
-}
-.surf:focus-visible, .tile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-
-/* 01: portals carry the cube over the glass onto the button */
-.game .level-competences .dropper { left: 12%; }
-.game .level-competences .level-cube { left: 12%; top: 2px; bottom: auto; transition: none; }
-.game .level-competences.is-cleared .level-cube { left: 54%; top: auto; bottom: 14px; }
-.game .level-competences .floor-button { left: calc(54% - 17px); }
-.game .level-competences .wire { --from: calc(54% + 63px); }
-.glass {
-  left: 33%; bottom: 0; width: 8px; height: 80%;
-  background: linear-gradient(90deg, rgba(170, 215, 255, .55), rgba(255, 255, 255, .8), rgba(170, 215, 255, .4));
-  border: 1px solid rgba(255, 255, 255, .8);
-}
-.surf-drop { left: calc(12% - 12px); bottom: 0; width: 70px; height: 12px; }
-.surf-side { left: 37%; bottom: 0; width: 10%; min-width: 44px; height: 12px; }
-.surf-top { left: calc(54% - 12px); top: 0; width: 70px; height: 12px; }
-
-/* 02: the light bridge goes in one portal and out the other */
-.game .level-experiences .bridge-emitter { left: 3%; top: 4px; bottom: auto; }
-.game .level-experiences .pit { left: 46%; width: 24%; }
-.game .level-experiences .light-bridge { left: 46%; width: 24%; bottom: 16px; transform: scaleX(0); }
-.game .level-experiences.is-bridged .light-bridge, .game .level-experiences.is-cleared .light-bridge { transform: none; }
-.game .level-experiences .wire { --from: 70%; }
-.bridge-a, .bridge-c {
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .5) 0 2px, transparent 2px 16px),
-    linear-gradient(rgba(170, 225, 255, .95), rgba(39, 167, 255, .55));
-  box-shadow: 0 0 16px 2px rgba(39, 167, 255, .7);
-  transition: transform .4s ease-out;
-}
-.bridge-a { left: calc(3% + 30px); top: 20px; width: calc(31% - 30px); height: 8px; transform: scaleX(0); transform-origin: left center; }
-.bridge-c { left: calc(58% - 4px); top: 12px; width: 8px; height: calc(100% - 12px); transform: scaleY(0); transform-origin: center top; }
-.is-firing .bridge-a, .is-cleared .bridge-a { transform: none; }
-.is-dropping .bridge-c { transform: none; }
-.surf-hit { left: 34%; top: 0; width: 12px; height: 48px; }
-.surf-edge { left: calc(46% - 14px); bottom: 0; width: 12px; height: 46px; }
-.surf-roof { left: 53%; top: 0; width: 10%; min-width: 44px; height: 12px; }
-
-/* 04: power gauge, launch in the green */
-.power-gauge {
-  left: 8%; top: 0; width: 130px; height: 14px;
-  background: #15181a; border: 2px solid #000; border-radius: 3px;
-}
-.power-zone { position: absolute; left: 58%; width: 24%; top: 0; bottom: 0; background: #3ddc84; }
-.power-needle {
-  position: absolute; left: 0; top: -5px; bottom: -5px; width: 4px; margin-left: -2px;
-  background: #fff; border-radius: 2px; box-shadow: 0 0 4px #000;
-  animation: needle 1.25s linear infinite alternate;
-}
-@keyframes needle { to { left: 100%; } }
-.is-cleared .power-needle { animation: none; left: 70%; }
-.game .level-formation:not(.is-cleared) .level-cube-ledge { left: calc(8% + 22px); bottom: 10px; opacity: 1; transition: none; }
-
-/* 05: gel tiles, a pit and the button behind it */
-.game .level-profil .gel, .game .level-profil .gel-pipe { display: none; }
-.tile { bottom: 0; height: 14px; }
-.tile-1 { left: 14%; width: 20%; }
-.tile-2 { left: 36%; width: 14%; }
-.tile[data-gel="orange"] {
-  border: 2px solid #c75a00; background: radial-gradient(ellipse at 50% 0, #ffd08a, #ff8a00 70%);
-  box-shadow: 0 0 12px rgba(255, 138, 0, .7);
-}
-.tile[data-gel="blue"] {
-  border: 2px solid #1660c9; background: radial-gradient(ellipse at 50% 0, #b6dcff, #2f8fff 70%);
-  box-shadow: 0 0 12px rgba(47, 143, 255, .7);
-}
-.gel-pit { left: 50%; width: 12%; }
-.gel-target { left: 64%; width: 12%; min-width: 40px; }
-.gel-cube { left: 2%; bottom: 14px; transition: none; }
-.is-cleared .gel-cube { left: calc(64% + 2px); bottom: 20px; }
-.game .level-profil:not(.is-cleared) .gel-target::before { background: #8a2a20; box-shadow: none; }
-.game .level-profil .wire { --from: 77%; }
-
-@media (min-width: 900px) {
-  .game .level-scene { margin-top: 84px; }
-  .game .puzzle-hint { right: 250px; bottom: calc(100% + 10px); font-size: 1.125rem; }
-  .game .puzzle-btn { bottom: calc(100% + 10px); }
-}
-
-/* ---------- Locked levels (game mode) ----------
-   Like in the game, information is the reward. Until the puzzle is
-   solved the CV plates stay inside the wall and the puzzle fills the
-   room, scaled up (--k). Solved (or skipped): the puzzle shrinks back to
-   the floor strip and the plates come out. */
-.game .chamber:not(.is-unlocked) .room {
-  flex: 0 0 0; min-height: 0; padding: 0; margin: 0; overflow: hidden; visibility: hidden;
-}
-.game .chamber:not(.is-unlocked) .level-scene {
-  --k: 1;
-  width: calc(100% / var(--k)); align-self: center; margin-top: auto;
-  height: calc((100dvh - 440px) / var(--k)); min-height: 150px;
-  transform: translateZ(-60px) scale(var(--k)); transform-origin: 50% 100%;
-}
-.puzzle-skip { display: none; }
-.game .puzzle-skip {
-  display: block; position: absolute; z-index: 3; left: 0; bottom: calc(100% + 8px);
-  min-height: 44px; padding: 6px 12px; border-radius: var(--radius); cursor: pointer; pointer-events: auto;
-  font: 600 1rem/1.2 var(--font); color: #f2f4f5; text-decoration: underline;
-  background: rgba(20, 24, 28, .75); border: 1px solid rgba(255, 255, 255, .25);
-}
-.game .puzzle-skip:hover { background: rgba(20, 24, 28, .95); }
-.game .is-cleared .puzzle-skip { display: none; }
-
-/* ---- puzzle pieces with real depth ----
-   Floor pieces lie flat (hinged on their front edge), ceiling pieces hang
-   flat, wall pieces stand across the room. */
-.game .scene-decor { transform-style: preserve-3d; }
-.game .surf-drop, .game .surf-side, .game .tile, .game .pit, .game .launch-plate {
-  height: 70px; bottom: 0; transform-origin: 50% 100%; transform: rotateX(var(--flat));
-}
-.game .surf-top, .game .surf-roof { height: 70px; transform-origin: 50% 0; transform: rotateX(calc(var(--flat) * -1)); }
-.game .surf-hit, .game .surf-edge, .game .glass { width: 70px; transform-origin: 0 50%; transform: rotateY(var(--across)); }
-.game .pit { background: radial-gradient(ellipse at 50% 100%, #000, #0b0d0f); box-shadow: inset 0 0 14px #000; }
-.game .launch-plate { border-radius: 6px; }
-.game .launch-plate::before { top: 8px; bottom: 8px; height: auto; }
-
-/* light bridges are walkways, not lines */
-.game .light-bridge, .game .bridge-a { height: 54px; transform-origin: 0 100%; }
-.game .level-experiences .light-bridge { transform: rotateX(var(--flat)) scaleX(0); }
-.game .level-experiences.is-bridged .light-bridge,
-.game .level-experiences.is-cleared .light-bridge { transform: rotateX(var(--flat)); }
-.game .bridge-a { top: auto; bottom: calc(100% - 38px); transform: rotateX(var(--flat)) scaleX(0); }
-.game .is-firing .bridge-a, .game .is-cleared .bridge-a { transform: rotateX(var(--flat)); }
-.game .bridge-c { width: 54px; transform-origin: 0 0; transform: rotateY(var(--across)) scaleY(0); }
-.game .is-dropping .bridge-c { transform: rotateY(var(--across)); }
-
-/* the big red button: a base and a raised cap */
-.game .floor-button {
-  width: 84px; height: auto; aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle, #454c52 55%, #15181a 70%);
-  transform-origin: 50% 100%; transform: rotateX(var(--flat)); transform-style: preserve-3d;
-}
-.game .floor-button::before {
-  left: 14%; right: 14%; top: 14%; bottom: 14%; height: auto; border-radius: 50%;
-  transform: translateZ(4px); transition: transform .2s, background .3s, box-shadow .3s;
-}
-.game .level-scene:not(.is-cleared) .floor-button::before { transform: translateZ(14px); }
-.game .gel-target { width: 12%; min-width: 44px; }
-
-/* ledge: a block with a top */
-.game .ledge::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 60px;
-  background: linear-gradient(#7d868c, #59626a);
-  transform-origin: 50% 100%; transform: rotateX(var(--flat));
-}
-/* exit door: set back in the room, with a threshold */
-.game .exit, .game .exit-btn { transform: translateZ(-40px); }
-.game .exit::after {
-  content: ""; position: absolute; left: -10%; right: -10%; bottom: 0; height: 60px;
-  background: linear-gradient(#59626a, #2b3034);
-  transform-origin: 50% 100%; transform: rotateX(var(--flat));
-}
-
-@media (min-width: 900px) {
-  .game .chamber:not(.is-unlocked) .level-scene {
-    --k: 1.9;
-    height: calc((100dvh - 330px) / var(--k));
-    transform: translateZ(-130px) scale(var(--k));
-  }
-  /* text inside the scaled stage keeps its real size */
-  .game .chamber:not(.is-unlocked) .puzzle-hint { font-size: calc(1.125rem / var(--k) * 1.1); right: 160px; }
-  .game .chamber:not(.is-unlocked) .puzzle-btn { font-size: calc(1.3125rem / var(--k) * 1.1); min-height: 30px; padding: 4px 9px 4px 4px; }
-  .game .chamber:not(.is-unlocked) .puzzle-btn .key { width: 21px; height: 21px; }
-  .game .chamber:not(.is-unlocked) .puzzle-skip { font-size: calc(1rem / var(--k)); min-height: 24px; padding: 3px 8px; left: auto; right: 0; bottom: calc(100% + 46px); }
-}
-
-/* ---------- Exit door on the back wall ----------
-   The door is not a prop standing in the room: it is built into the back
-   wall, twice the size, and the indicator wire runs along the floor to it.
-   --sz is how deep the puzzle stage sits: the door travels the rest of the
-   way to the plane of the wall (depth --depth). The stage scale does not
-   matter here: a 2D scale leaves depth alone. The WebGL renderer cuts the
-   wall open at that spot and builds the corridor behind. */
-.game .level-scene { --sz: -60px; --k: 1; }
-@media (min-width: 900px) { .game .level-scene { --sz: -130px; } }
-.game .exit, .game .exit-btn {
-  transform-origin: 100% 100%;
-  transform: translateZ(calc(var(--depth) * -1 - var(--sz))) scale(2);
-}
-.wire.wire-back {
-  left: auto; right: calc(2% + var(--exit-w)); bottom: 4px; height: 6px;
-  width: calc(var(--depth) + var(--sz) - 2px);
-  transform-origin: 100% 50%; transform: rotateY(-90deg);
-}
-.wire-back { display: none; }
-.game .wire-back { display: block; }
-
-/* portal-gun crosshair: shows which portal the next click opens */
-.game .level-scene[data-next="blue"] .surf {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cellipse cx='18' cy='18' rx='8' ry='12' fill='none' stroke='%23000' stroke-width='5'/%3E%3Cellipse cx='18' cy='18' rx='8' ry='12' fill='none' stroke='%2327a7ff' stroke-width='3'/%3E%3Ccircle cx='18' cy='18' r='2' fill='%23fff'/%3E%3C/svg%3E") 18 18, crosshair;
-}
-.game .level-scene[data-next="orange"] .surf {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cellipse cx='18' cy='18' rx='8' ry='12' fill='none' stroke='%23000' stroke-width='5'/%3E%3Cellipse cx='18' cy='18' rx='8' ry='12' fill='none' stroke='%23ff9d2e' stroke-width='3'/%3E%3Ccircle cx='18' cy='18' r='2' fill='%23fff'/%3E%3C/svg%3E") 18 18, crosshair;
-}
-
-/* ---------- WebGL mode (html.gl, set by app.js when WebGL2 works) ----------
-   js/scene3d.js draws the room and every piece for real (light, shadow,
-   portals). The DOM keeps the same 3D positions but turns invisible: it is
-   the hit area, the focus ring and the accessible name of each object. */
-.game { --flat: 74deg; --across: 68deg; }
-.game.gl { --flat: 90deg; --across: 90deg; } /* truly flat / truly across: the renderer shows them */
-.gl-canvas { display: none; }
-.game.gl .gl-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-.game.gl .chamber:not(.space) { background: transparent; }
-.game.gl .chamber.is-leaving, .game.gl .chamber.is-entering { transform: none; } /* the WebGL camera travels instead */
-.game.gl .chamber:not(.space) .wall { background: none; }
-.game.gl .wall::after, .game.gl .move-tile, .game.gl .ledge::after, .game.gl .exit::after,
-.game.gl .chamber:not(.space) .portal::before, .game.gl .stage-cube::after, .game.gl .level-cube::after { display: none; }
-.game.gl .chamber:not(.space) .portal > *, .game.gl .observation, .game.gl .cube-face, .game.gl .scene-decor { visibility: hidden; }
-.game.gl .wire, .game.gl .exit-sign, .game.gl .launch-arc, .game.gl .power-gauge { visibility: visible; }
-.game.gl .surf, .game.gl .tile { background: transparent; border-color: transparent; box-shadow: none; }
-.game.gl .level-cube .cube3d { transform: rotateY(-28deg); }
-
-/* arrival room props are real objects at every screen size */
-.game.gl .hero-scene { display: none; }
-.game.gl .hero .hero-grid { grid-template-columns: minmax(0, 540px); justify-content: start; }
-.game.gl .wall .portal, .game.gl .wall .observation, .game.gl .stage-cube { display: block; }
-.game.gl .wall-back .observation { top: 7%; left: 50%; width: 44%; height: 13%; transform: translateX(-50%); }
-.game.gl .wall-back .portal-orange { left: 58%; top: 28%; width: 30%; max-width: 250px; height: 54%; transform: none; }
-.game.gl .wall-right .portal-blue {
-  left: 38%; top: 16%; width: 330px; height: 56%; transform: none; cursor: pointer; pointer-events: auto;
-}
-.game.gl .stage-cube {
-  position: absolute; left: 56%; bottom: 0; width: 120px; height: 120px;
-  transform: translateZ(-430px); transform-style: preserve-3d;
-  pointer-events: auto; cursor: grab; touch-action: none; transition: transform .25s ease-out;
-}
-.game.gl .stage-cube .cube3d { --s: 120px; transform: rotateY(-32deg); transition: none; }
-.game.gl .stage-cube.is-grabbed { cursor: grabbing; transform: translateZ(-430px) translateY(-80px); }
-
-@keyframes plate-idle {
-  0%, 68%, 100% { transform: var(--pose); }
-  78%, 90% { transform: var(--pose) translateZ(-46px); }
-}
-
-/* ---------- Classic view (toggle, PDF export, printing) ----------
-   A plain one-column CV: same HTML, all the facility decor removed. */
+/* ---------- Classic view (toggle, PDF, printing) ---------- */
 html.classic {
-  --wall: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #f3f5f6;
-  --line: #d5dade;
-  --ink: #1d2226;
-  --ink-muted: #4f5961;
-  --blue: #0b63b6;
-  --orange: #a84a00;
-  --header-h: 0px;
+  --bg: #fff; --bg-2: #f3f5f7; --panel: #fff; --panel-2: #fff; --line: #d0d7de;
+  --ink: #1f2328; --ink-muted: #57606a; --accent: #0969da; --ok: #1a7f37; --warn: #9a6700;
+  --c-fiber: #0969da;
   color-scheme: light;
 }
-.classic body { background: #fff; color: var(--ink); }
-.classic body::before,
-.classic .hero-scene, .classic .space-sky, .classic .breach, .classic .narrator,
-.classic .chamber-num, .classic .sign-bar, .classic .sign-icons, .classic .kicker,
-.classic .test-progress, .classic .site-nav, .classic .level-scene,
-.classic .chamber::before, .classic .chamber::after,
-.classic .panel::before, .classic .panel::after,
-.classic .timeline li::before { display: none !important; }
-
-.classic .site-header { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); box-shadow: none; }
-.classic .header-inner { max-width: 820px; padding: 8px 24px; }
-.classic .tool-btn { background: #fff; color: var(--ink); border-color: var(--line); }
-.classic .tool-btn[aria-pressed="true"] { background: var(--btn-blue); border-color: var(--btn-blue); color: #fff; }
-.classic .brand { border-color: var(--line); }
-.classic .brand-sub { color: var(--ink-muted); }
-
-.classic .chamber, .classic .space {
-  padding: 14px 0; min-height: 0; background: none; color: var(--ink); overflow: visible;
-  --surface: #fff; --surface-2: #f3f5f6; --line: #d5dade;
-  --ink: #1d2226; --ink-muted: #4f5961; --blue: #0b63b6; --orange: #a84a00;
-}
-.classic .chamber-inner { max-width: 820px; padding: 0 24px; }
-.classic .hero { padding-top: 8px; }
-.classic .hero-grid { display: block; }
+.classic body { background: #fff; }
+.classic .rack-col, .classic .scroll-progress, .classic .site-nav, .classic .scroll-hint,
+.classic .block-port, .classic .block-intro, .classic .brand-led, .classic .led, .classic .packet,
+.classic .term-bar, .classic .term-line, .classic .srv-id, .classic .hop-num,
+.classic .trace::before, .classic .hop::before { display: none !important; }
+.classic main { display: block; max-width: 820px; padding: 0 24px; }
+.classic .story { max-width: none; }
+.classic .block, .classic .hero { min-height: 0 !important; padding: 16px 0; display: block; }
+.classic .block-head { margin-bottom: 10px; border-bottom: 2px solid var(--ink); padding-bottom: 4px; }
+.classic .block-head h2 { font-size: 1.375rem; text-transform: uppercase; letter-spacing: .04em; }
 .classic .hero h1 { font-size: 2.5rem; margin-top: 0; }
-.classic .hero-pitch { max-width: none; }
-
-.classic .chamber-head {
-  max-width: none; margin-bottom: 12px; padding: 0 0 4px;
-  background: none; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; box-shadow: none;
-}
-.classic .chamber-title h2 { font-size: 1.375rem; text-transform: uppercase; letter-spacing: .04em; }
-
-.classic .panel, .classic .space .chamber-head, .classic .panel-space {
-  background: none; border: 0; box-shadow: none; padding: 0; backdrop-filter: none;
-}
-.classic .grid-2, .classic .grid-3 { gap: 14px 28px; }
-.classic .panel-flat { margin-top: 14px; }
-.classic .panel h3 { margin-bottom: 6px; }
-.classic .card-list li { border-left-color: var(--line); background: none; padding: 2px 0 2px 10px; }
-.classic .chips li { background: none; }
-.classic .timeline { gap: 10px 28px; }
-.classic .timeline .panel { padding-left: 0; }
-.classic .hero-actions .btn-blue { display: none; }
-.classic .btn-ghost { background: var(--surface); color: var(--ink); }
-.classic .site-footer { background: var(--surface-2); color: var(--ink); border-top: 1px solid var(--line); box-shadow: none; margin-top: 16px; }
-.classic .footer-inner { max-width: 820px; padding: 18px 24px; }
-.classic .footer-id p + p, .classic .footer-meta { color: var(--ink-muted); }
-.classic .footer-links a { color: var(--ink); border-color: var(--line); }
-.classic .footer-meta a { color: var(--blue); }
+.classic .hero .hero-actions .btn-primary { display: none; }
+.classic .server, .classic .server[open] { box-shadow: none !important; }
+.classic .kicker .led { display: none; }
+.classic .card, .classic .bootlog li, .classic .terminal, .classic .server { background: none; box-shadow: none; border: 0; padding: 0; }
+.classic .port-card { border-left: 0; }
+.classic .jack { display: none; }
+.classic .trace { padding-left: 0; }
+.classic .hop { opacity: 1 !important; }
+.classic .server summary { min-height: 0; padding: 0; cursor: default; }
+.classic .server summary::before, .classic .server summary::after { display: none; }
+.classic .srv-body { padding: 0 0 6px; animation: none !important; }
+.classic .servers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+.classic .term-body { padding: 0; }
+.classic .boot-state { display: none; }
+.classic .bootlog li { grid-template-columns: 1fr; }
+.classic .bootlog li > p:last-child { grid-column: 1; }
+.classic .site-header { background: #fff; border-bottom: 1px solid var(--line); backdrop-filter: none; }
+.classic .site-footer { background: var(--bg-2); }
+.classic .tool-btn[aria-pressed="true"] { color: #fff; }
 
 /* ---------- Preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-
 @media (forced-colors: active) {
-  .portal, .portal-fx, .level-scene { display: none; }
-  .brand-mark span { border-color: CanvasText; box-shadow: none; }
-  .chamber::before, .chamber::after { display: none; }
-  .sign-bar span, .test-progress-bar { background: Highlight; }
-  .panel, .chamber-head { border: 1px solid CanvasText; }
+  .rack-col, .packet { display: none !important; }
+  .card, .server, .bootlog li { border: 1px solid CanvasText; }
 }
 
 /* ---------- Print ----------
@@ -1627,41 +452,40 @@ html.classic {
    These rules also cover printing without JS. */
 @media print {
   @page { margin: 14mm 12mm; }
+  html { --ink: #000; --ink-muted: #333; --line: #999; --accent: #000; --panel: #fff; --panel-2: #fff; --bg-2: #fff; }
   body { background: #fff; color: #000; font-size: 9.5pt; line-height: 1.35; }
-  body::before, .view-tools, .site-nav, .test-progress, .narrator, .hero-scene, .space-sky, .breach,
-  .skip-link, .sprite, .level-scene, .hero-actions .btn-blue, .chamber-num, .sign-bar, .sign-icons, .kicker,
-  .chamber::before, .chamber::after, .panel::before, .panel::after, .timeline li::before,
-  .site-header, .footer-links, .footer-id, .footer-meta p:last-child { display: none !important; }
-  .chamber, .space { padding: 6pt 0; min-height: 0; background: none; color: #000; overflow: visible; }
-  .space { --ink: #000; --ink-muted: #333; --surface: #fff; --line: #999; --blue: #0b63b6; }
-  .chamber-head, .panel { box-shadow: none; border: 0; padding: 0; background: none; max-width: none; }
-  .chamber-head { margin-bottom: 6pt; border-bottom: 1.5pt solid #000; }
-  .chamber-title h2 { font-size: 14pt; }
+  .site-header, .rack-col, .skip-link, .sprite, .scroll-hint, .block-port, .block-intro, .packet,
+  .hero .hero-actions .btn-primary, .term-bar, .term-line, .footer-links, .footer-meta a, .led,
+  .trace::before, .hop::before, .srv-id, .hop-num, .boot-state, .jack, .brand-led { display: none !important; }
+  main { display: block !important; max-width: none; padding: 0; }
+  .block, .hero { min-height: 0 !important; padding: 6pt 0; display: block !important; }
+  .block-head { margin-bottom: 4pt; border-bottom: 1.5pt solid #000; }
+  .block-head h2 { font-size: 14pt; }
   .hero h1 { font-size: 22pt; margin: 0; }
-  .hero-actions .btn { margin: 0; }
-  .hero-grid { display: block; }
-  .grid-2, .grid-3, .timeline { gap: 8pt 18pt; }
-  .grid-3 { grid-template-columns: repeat(3, 1fr); }
-  .grid-2, .timeline { grid-template-columns: repeat(2, 1fr); }
-  .panel, .card-list li, .timeline li, .card { break-inside: avoid; }
-  .chamber-head, h3 { break-after: avoid; }
-  .timeline .panel { padding-left: 0; }
+  .hero-role { font-size: 12pt; }
+  .hero-pitch, .hero-facts, .hero-actions { margin-top: 4pt; }
+  .card, .bootlog li, .terminal, .server { background: none; box-shadow: none; border: 0; padding: 0; }
+  .port-card { border-left: 0; }
+  .patch-grid, .status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6pt 14pt; }
+  .servers { grid-template-columns: repeat(2, 1fr); gap: 3pt 14pt; }
+  .trace { padding-left: 0; gap: 6pt; grid-template-columns: repeat(2, 1fr); column-gap: 14pt; }
+  .hop { opacity: 1 !important; break-inside: avoid; }
+  .card h3, .hop h3, .bootlog h3 { font-size: 10.5pt; margin-bottom: 2pt; }
   .chips { gap: 0 4px; }
   .chips li { padding: 0; border: 0; background: none; }
   .chips li:not(:last-child)::after { content: " ·"; }
-  .chamber-head { margin-bottom: 4pt; }
-  .panel h3, .card h3 { font-size: 10.5pt; margin-bottom: 2pt; }
-  .card-list { gap: 3pt; }
-  .card-list li { padding: 0 0 0 6pt; }
-  .hero-pitch, .hero-facts, .hero-actions { margin-top: 4pt; }
-  .hero-role { font-size: 12pt; }
-  .space-lead { font-size: 9.5pt; }
-  .footer-meta p + p { display: none; }
-  .stack, .card-meta, .hero-facts, .kicker { font-size: 8.5pt; }
-  .tag { font-size: 7pt; }
+  .server summary { min-height: 0; padding: 0; }
+  .server summary::before, .server summary::after { display: none; }
+  .srv-body { padding: 0 0 4pt; }
+  .stack, .tag, .hop-meta { font-size: 8.5pt; }
+  .bootlog { gap: 4pt; }
+  .bootlog li { grid-template-columns: 1fr; }
+  .bootlog li > p:last-child { grid-column: 1; }
+  .term-body { padding: 0; }
   .btn { min-height: 0; padding: 2pt 6pt; border: 1px solid #999; background: none; color: #000; }
   .btn::after { content: " : " attr(href); font-weight: 400; }
-  .site-footer { background: none; color: #333; border: 0; box-shadow: none; }
+  .site-footer { background: none; border: 0; margin: 0; }
   .footer-inner { padding: 6pt 0 0; display: block; }
+  .card, .hop, .server, .bootlog li { break-inside: avoid; }
   a { color: #000; }
 }
