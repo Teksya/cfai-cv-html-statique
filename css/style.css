@@ -221,7 +221,27 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 .hero-facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; color: var(--ink-muted); }
 .hero-facts li { display: flex; align-items: center; gap: 6px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-.scroll-hint { margin-top: 26px; font: .9375rem var(--mono); color: var(--ink-muted); }
+/* scroll cue: the pinned intro barely moves the page, so say that scrolling drives the visit;
+   it fades out once the intro is over (app.js) */
+.scroll-hint { display: none; }
+.js .scroll-hint {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  position: fixed; z-index: 30; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); margin: 0; padding: 8px 18px 10px; border-radius: 999px;
+  background: rgba(11, 15, 20, .8); border: 1px solid var(--line);
+  font: .875rem var(--mono); color: var(--ink); white-space: nowrap; cursor: pointer;
+  transition: opacity .4s, visibility .4s;
+}
+.js .scroll-hint:hover { border-color: var(--accent); }
+/* left a few seconds without scrolling: the cue hops downwards */
+.js .scroll-hint.is-idle { animation: hop 1.8s ease-in-out infinite; }
+@keyframes hop { 0%, 30%, 100% { translate: 0 0; } 12% { translate: 0 10px; } 20% { translate: 0 2px; } }
+.js .scroll-hint::after {
+  content: ""; width: 9px; height: 9px; border: solid var(--accent); border-width: 0 2px 2px 0;
+  transform: rotate(45deg); animation: nudge 1.4s ease-in-out infinite;
+}
+@keyframes nudge { 50% { transform: translateY(4px) rotate(45deg); } }
+.js .scroll-hint.is-gone { opacity: 0; visibility: hidden; }
 
 /* skills: one patch port per family, cable colour as in the rack */
 .patch-grid { display: grid; gap: 14px; }
@@ -402,6 +422,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   }
   .js .nav-list .port { font-size: .625rem; padding: 0 4px; }
   .js body { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } /* the footer stays above the tab bar */
+  .js .scroll-hint { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   @media (max-width: 899px) {
@@ -461,7 +482,6 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   .js .stats { margin-top: 12px; padding-top: 10px; }
   .js .stats strong { font-size: 1.8rem; }
   .js .hero-actions { margin-top: 14px; }
-  .js .scroll-hint { display: none; }
 }
 /* phones and portrait tablets: the room fills the screen behind the CV; each section opens on its
    device, then its text scrolls over the scene on a dark backdrop */
@@ -498,6 +518,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   .js .nav-list a { flex-direction: row; min-height: 40px; font-size: .75rem; }
   .js .nav-list .port { display: none; }
   .js body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  .js .scroll-hint { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---------- JS layer ---------- */
