@@ -356,7 +356,10 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   .footer-inner { grid-template-columns: 1fr auto; align-items: center; }
   .footer-meta { grid-column: 1 / -1; }
 }
-@media (min-width: 900px) and (max-width: 1499px) { .brand-text { display: none; } }
+/* hidden visually only: the link keeps its accessible name */
+@media (min-width: 900px) and (max-width: 1499px) {
+  .brand-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
 @media (min-width: 1360px) {
   .tool-text { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 }
