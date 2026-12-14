@@ -50,7 +50,7 @@ AGENTS.md             consignes pour les agents IA
 
 ## Auto-évaluation
 
-Site testé : https://teksya.github.io/cfai-cv-html-statique/ (décembre 2026). Les cases « à relever » sont à compléter avec les captures des outils en ligne.
+Site testé : https://teksya.github.io/cfai-cv-html-statique/ (PageSpeed relevé le 14 décembre 2026). Les cases « à relever » sont à compléter avec les captures des outils en ligne.
 
 ### Résultats des validateurs
 
@@ -58,8 +58,8 @@ Site testé : https://teksya.github.io/cfai-cv-html-statique/ (décembre 2026). 
 |---|---|---|
 | [W3C Nu HTML Checker](https://validator.w3.org/nu/?doc=https%3A%2F%2Fteksya.github.io%2Fcfai-cv-html-statique%2F) | 1 erreur : espaces non encodés dans l'URL de la favicon | 0 erreur, 0 avertissement |
 | [Outiref](https://www.outiref.fr/) | — | à relever (un seul `h1`, hiérarchie `h1` → `h2` → `h3` sans saut, vérifiée dans le code) |
-| [PageSpeed mobile](https://pagespeed.web.dev/report?url=https%3A%2F%2Fteksya.github.io%2Fcfai-cv-html-statique%2F&hl=fr&form_factor=mobile) | Performance 77, Accessibilité 100, Bonnes pratiques 100, SEO 100 (CLS 0,616 ; FCP 0,9 s ; LCP 1,0 s ; TBT 30 ms) | à relever |
-| [PageSpeed ordinateur](https://pagespeed.web.dev/report?url=https%3A%2F%2Fteksya.github.io%2Fcfai-cv-html-statique%2F&hl=fr&form_factor=desktop) | Performance 100, Accessibilité 96, Bonnes pratiques 100, SEO 100, Navigation agentique 1/2 (CLS 0,031 ; FCP 0,3 s ; LCP 0,3 s ; TBT 0 ms) | à relever |
+| [PageSpeed mobile](https://pagespeed.web.dev/report?url=https%3A%2F%2Fteksya.github.io%2Fcfai-cv-html-statique%2F&hl=fr&form_factor=mobile) | Performance 77, Accessibilité 100, Bonnes pratiques 100, SEO 100 (CLS 0,616 ; FCP 0,9 s ; LCP 1,0 s ; TBT 30 ms) | Performance 100, Accessibilité 100, Bonnes pratiques 100, SEO 100, Navigation agentique 2/2 (CLS 0 ; FCP 1,0 s ; LCP 1,1 s ; TBT 20 ms) |
+| [PageSpeed ordinateur](https://pagespeed.web.dev/report?url=https%3A%2F%2Fteksya.github.io%2Fcfai-cv-html-statique%2F&hl=fr&form_factor=desktop) | Performance 100, Accessibilité 96, Bonnes pratiques 100, SEO 100, Navigation agentique 1/2 (CLS 0,031 ; FCP 0,3 s ; LCP 0,3 s ; TBT 0 ms) | Performance 100, Accessibilité 100, Bonnes pratiques 100, SEO 100, Navigation agentique 2/2 (CLS 0,032 ; FCP 0,2 s ; LCP 0,3 s ; TBT 0 ms) |
 
 ### Journal des corrections (V1 → finale)
 
@@ -67,8 +67,8 @@ Site testé : https://teksya.github.io/cfai-cv-html-statique/ (décembre 2026). 
 |---|---|---|---|
 | V1 (thème « rue en papier découpé ») trop lourde | un seul `index.html` de 309 ko, police embarquée en base64 | HTML, CSS et JS séparés, polices système, aucune image téléchargée | 309 ko → 97 ko (26 ko compressés) ; version finale avec le moteur 3D : 131 ko (39 ko compressés) |
 | Scène 3D en CSS qui scintille et saccade | plans superposés à la même profondeur, scène recalculée à chaque image | moteur WebGL2 écrit à la main avec tampon de profondeur ; redessin seulement quand la vue change ; résolution adaptative ; image fixe sans GPU ou sur PC lent | plus de scintillement ; au repos, 4 rendus par seconde (LED) au lieu de 60 |
-| Décalage de mise en page (CLS 0,616 sur PageSpeed mobile) | `app.js`, chargé en différé, ajoutait l'image de la baie après le premier affichage : le CV descendait d'environ 500 px | un petit script dans le `<head>` pose les classes de mise en page avant le premier rendu | le titre `h1` passait de y = 286 px à y = 785 px ; il est maintenant à 785 px dès le départ (décalage résiduel mesuré en local : 0,003) |
-| Lien du nom sans nom accessible sur ordinateur (Accessibilité 96, Navigation agentique 1/2) | entre 900 et 1499 px, le nom du lien de l'en-tête était masqué par `display: none`, donc retiré de l'arbre d'accessibilité | texte masqué visuellement seulement (technique `.vh`), toujours lu par les lecteurs d'écran | lien nommé « Olivier Dutoit baie SISR · Saint-Étienne » à 1350 px ; Accessibilité et Navigation agentique à relever |
+| Décalage de mise en page (CLS 0,616 sur PageSpeed mobile) | `app.js`, chargé en différé, ajoutait l'image de la baie après le premier affichage : le CV descendait d'environ 500 px | un petit script dans le `<head>` pose les classes de mise en page avant le premier rendu | le titre `h1` passait de y = 286 px à y = 785 px ; il est maintenant à 785 px dès le départ (décalage résiduel mesuré en local : 0,003) ; PageSpeed mobile : CLS 0,616 → 0, Performance 77 → 100 |
+| Lien du nom sans nom accessible sur ordinateur (Accessibilité 96, Navigation agentique 1/2) | entre 900 et 1499 px, le nom du lien de l'en-tête était masqué par `display: none`, donc retiré de l'arbre d'accessibilité | texte masqué visuellement seulement (technique `.vh`), toujours lu par les lecteurs d'écran | lien nommé « Olivier Dutoit baie SISR · Saint-Étienne » à 1350 px ; PageSpeed ordinateur : Accessibilité 96 → 100, Navigation agentique 1/2 → 2/2 |
 | Erreur W3C sur la favicon | espaces dans l'URL `data:` du SVG | espaces encodés en `%20` | 1 erreur → 0 |
 | Fichiers inutiles publiés | restes de l'ancienne scène 3D (`js/scene3d.js`, 5 textures `img/*.webp`) | fichiers supprimés | 416 ko de moins dans le dépôt et sur le site |
 | Barre de défilement horizontale et en-tête coupé (« Contact ») sur grand écran | la capsule était limitée à 1440 px alors que son contenu en fait 1500 avec le nom, affiché dès 1500 px de large | capsule à la largeur de son contenu, nom affiché à partir de 1600 px, onglets qui défilent dans la capsule si le navigateur est zoomé | aucun débordement de 375 à 2400 px |
