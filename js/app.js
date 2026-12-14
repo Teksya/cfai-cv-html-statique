@@ -478,6 +478,22 @@
   }
   var hero = sections[0];
   var heroCaption = document.querySelector('.hero-caption');
+  var scrollHint = document.querySelector('.scroll-hint');
+  // the cue (mouse only, hidden from assistive tech: the page scrolls as usual) moves the visit on a step,
+  // and hops after a few seconds without scrolling
+  if (scrollHint) {
+    scrollHint.addEventListener('click', function () {
+      window.scrollBy({ top: window.innerHeight * .8, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    });
+    var idleTimer;
+    var wakeHint = function () {
+      scrollHint.classList.remove('is-idle');
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () { scrollHint.classList.add('is-idle'); }, 4000);
+    };
+    window.addEventListener('scroll', wakeHint, { passive: true });
+    wakeHint();
+  }
 
   var cam = { x: 0, y: 0, tx: 0, ty: 0 };
   window.addEventListener('pointermove', function (event) {
@@ -564,13 +580,13 @@
       tracePacket.style.top = y.toFixed(1) + 'px';
       hops.forEach(function (hop) { hop.classList.toggle('is-hit', reduceMotion.matches || y >= hop.offsetTop + 9); });
     }
-    if (!gl3) return;
-
     // home is pinned: its own progress opens the door, explodes the rack, puts it back
     var hr = hero.getBoundingClientRect();
     // pinned on wide screens; elsewhere the door and the exploded view play over the first screen of scrolling,
     // while the scene still shows above the text
     var h = clamp(-hr.top / Math.max(1, big ? hr.height - window.innerHeight : window.innerHeight * .6), 0, 1);
+    if (scrollHint) scrollHint.classList.toggle('is-gone', h > .85); // also without the 3D scene
+    if (!gl3) return;
     var explode = still ? 0 : smooth(.34, .56, h) * (1 - smooth(.76, .94, h));
     if (heroCaption) heroCaption.style.opacity = explode.toFixed(3);
 
