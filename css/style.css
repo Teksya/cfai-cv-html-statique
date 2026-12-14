@@ -101,6 +101,9 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
 .js .nav-list a:hover { background: rgba(255, 255, 255, .06); }
 .js .nav-list a[aria-current="true"] { background: rgba(255, 255, 255, .11); border-color: rgba(255, 255, 255, .08); }
 .js .tool-btn { border-radius: 14px; background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .1); }
+/* the classic CV is the main way out of the scene: filled, in every view */
+.js .tool-btn.tool-primary { background: var(--btn); border-color: var(--btn); color: #fff; }
+.js .tool-btn.tool-primary:hover { border-color: var(--accent); }
 .js .scroll-progress { margin: 0 22px; border-radius: 2px; overflow: hidden; }
 .header-inner {
   max-width: 1440px; margin: 0 auto; padding: 8px 16px 6px;
@@ -357,7 +360,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   .footer-meta { grid-column: 1 / -1; }
 }
 /* hidden visually only: the link keeps its accessible name */
-@media (min-width: 900px) and (max-width: 1499px) {
+@media (min-width: 900px) and (max-width: 1599px) {
   .brand-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 @media (min-width: 1360px) {
@@ -437,8 +440,9 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 
   /* one row, as wide as its content, centred over the room */
   .js .site-header { top: 14px; width: fit-content; max-width: calc(100% - 32px); margin: 14px auto 0; }
-  .js .header-inner { flex-wrap: nowrap; padding: 6px 8px 4px; gap: 10px; }
-  .js .site-nav { margin-left: 8px; }
+  .js .header-inner { max-width: none; flex-wrap: nowrap; padding: 6px 8px 4px; gap: 10px; }
+  /* if the capsule is still too narrow (browser zoom), the tabs scroll inside it, never the page */
+  .js .site-nav { margin-left: 8px; min-width: 0; }
 }
 
 /* ---------- JS layer ---------- */
