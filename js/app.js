@@ -500,6 +500,19 @@
     var r = el.getBoundingClientRect(), line = window.innerHeight * .6;
     return clamp((line - r.top) / Math.max(1, r.height), 0, 1);
   }
+  // phones and portrait tablets: each section opens with a gap on the scene; the device is drawn in the
+  // gap that shows the most, and moves with it, as if it sat in the page
+  var stage = window.matchMedia('(max-width: 1099px) and (orientation: portrait), (max-width: 899px) and (orientation: landscape) and (min-height: 560px)');
+  var lastShift = 0;
+  function gapShift() {
+    var best = 0, vh = window.innerHeight;
+    sections.forEach(function (el) { // the home is the first of them
+      var r = el.getBoundingClientRect(), gap = parseFloat(getComputedStyle(el).paddingTop);
+      var seen = Math.min(r.top + gap, vh) - Math.max(r.top, 0);
+      if (seen > best) { best = seen; lastShift = clamp(.5 - (r.top + gap / 2) / vh, -1.5, 1.5); }
+    });
+    return lastShift;
+  }
   function lerpCam(a, b, t) {
     return { x: a.x + (b.x - a.x) * t, fy: a.fy + (b.fy - a.fy) * t, s: a.s + (b.s - a.s) * t, rx: a.rx + (b.rx - a.rx) * t, ry: a.ry + (b.ry - a.ry) * t };
   }
@@ -564,9 +577,10 @@
     else if (i === 0) key = lerpCam(lerpCam(CAM[0], HERO_EXPLODED, explode), CAM[1], smooth(.92, 1, h) * smooth(.3, 1, f));
     else key = lerpCam(CAM[i], CAM[Math.min(CAM.length - 1, i + 1)], smooth(.55, 1, f));
     if (!big) {
-      // phone or tablet: the rack centred, zoomed out to fit a narrow frame, in the upper part on a tall one
+      // phone or tablet: the rack centred, zoomed out to fit a narrow frame, aimed at the section's opening
       var aspect = scene.clientWidth / Math.max(1, scene.clientHeight);
-      key = { x: 0, y: aspect < 1 ? .2 : 0, fy: key.fy, s: key.s * Math.min(1, aspect / .75), rx: key.rx, ry: key.ry };
+      // (zoomed out, the camera stands further back: never from below, or it would go under the floor)
+      key = { x: 0, y: stage.matches ? gapShift() : 0, fy: key.fy, s: key.s * Math.min(1, aspect / .75), rx: Math.max(key.rx, 6), ry: key.ry };
     }
     cam.x += (cam.tx - cam.x) * .06;
     cam.y += (cam.ty - cam.y) * .06;

@@ -472,8 +472,10 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   .js .rack-log { display: none; }
   .js .hero, .js .block {
     --gap: 54vh;
-    margin: 0 -16px; padding: var(--gap) 16px 36px;
-    background: linear-gradient(transparent calc(var(--gap) - 160px), rgba(11, 15, 20, .94) calc(var(--gap) - 16px));
+    /* the backdrop fades in above the text and out below it: no hard edge against the scene */
+    margin: 0 -16px; padding: var(--gap) 16px 130px;
+    background: linear-gradient(transparent calc(var(--gap) - 160px), rgba(11, 15, 20, .94) calc(var(--gap) - 16px),
+      rgba(11, 15, 20, .94) calc(100% - 120px), transparent);
   }
   .js .hero { --gap: 62vh; }
   .js .block { min-height: 0; }
