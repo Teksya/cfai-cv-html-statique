@@ -445,6 +445,33 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   .js .site-nav { margin-left: 8px; min-width: 0; }
 }
 
+/* small tablets and narrow windows: the header stays on one row (tabs without their port) */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .js .header-inner { flex-wrap: nowrap; }
+  .js .site-nav { min-width: 0; }
+  .js .nav-list .port { display: none; }
+}
+/* wide but short screens (1366 x 768 laptops...): the pinned intro must fit in the window */
+@media (min-width: 1100px) and (max-height: 860px) {
+  .js .hero-pin { padding: 12px 0; }
+  .js .display { font-size: clamp(2rem, 7.2vh, 4.2rem); margin: 8px 0 10px; }
+  .js .hero-pitch { margin-top: 8px; }
+  .js .hero-facts { margin-top: 10px; }
+  .js .stats { margin-top: 12px; padding-top: 10px; }
+  .js .stats strong { font-size: 1.8rem; }
+  .js .hero-actions { margin-top: 14px; }
+  .js .scroll-hint { display: none; }
+}
+/* phones held sideways: little height, the CV comes first */
+@media (max-width: 1099px) and (max-height: 500px) {
+  .js .rack-col { display: none; }
+}
+@media (max-width: 899px) and (max-height: 500px) {
+  .js .nav-list a { flex-direction: row; min-height: 40px; font-size: .75rem; }
+  .js .nav-list .port { display: none; }
+  .js body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* ---------- JS layer ---------- */
 /* blocks rise into view */
 .js .reveal { opacity: 0; transform: translateY(26px); }
