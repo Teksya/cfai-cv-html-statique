@@ -104,6 +104,9 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
 /* the classic CV is the main way out of the scene: filled, in every view */
 .js .tool-btn.tool-primary { background: var(--btn); border-color: var(--btn); color: #fff; }
 .js .tool-btn.tool-primary:hover { border-color: var(--accent); }
+/* always a visible label: the short one until there is room for the long one */
+.label-long { display: none; }
+@media (min-width: 1360px) { .label-long { display: inline; } .label-short { display: none; } }
 .js .scroll-progress { margin: 0 22px; border-radius: 2px; overflow: hidden; }
 .header-inner {
   max-width: 1440px; margin: 0 auto; padding: 8px 16px 6px;
@@ -113,7 +116,7 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
 .tool-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-width: 44px; min-height: 44px; padding: 6px 10px; border-radius: var(--radius);
-  font: 600 .9375rem/1.2 var(--font); text-decoration: none; cursor: pointer;
+  font: 600 .9375rem/1.2 var(--font); text-decoration: none; cursor: pointer; white-space: nowrap;
   background: var(--panel); color: var(--ink); border: 1px solid var(--line);
 }
 .tool-btn[hidden] { display: none; }
@@ -368,11 +371,8 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 }
 
 /* small screens: the rack is a picture at the top of the page */
-@media (max-width: 1099px) {
-  .js .rack-col { display: block; padding-top: 18px; }
-  .js main { display: flex; flex-direction: column; }
-  .js .rack-col { order: -1; }
-  .js .rack-scene { height: min(36vh, 300px); } /* short enough for the name to show on the first screen */
+/* everything but the room (see below): no caption over the text */
+@media (max-width: 899px), (max-width: 1099px) and (orientation: portrait), (max-width: 1099px) and (max-height: 559px) {
   .hero-caption { display: none; }
 }
 /* phones and small tablets: one compact capsule on top, the sections in a
@@ -407,8 +407,8 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
     .js .site-nav { background: rgba(20, 27, 35, .62); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
   }
 }
-/* wide screens: the datacenter fills the window behind the CV */
-@media (min-width: 1100px) {
+/* wide screens, and tablets held sideways: the datacenter fills the window behind the CV */
+@media (min-width: 1100px), (min-width: 900px) and (orientation: landscape) and (min-height: 560px) {
   .story { position: relative; z-index: 2; max-width: 600px; }
   .js .rack-col {
     display: block; position: fixed; z-index: 0; left: 0; right: 0; bottom: 0; top: 0;
@@ -446,13 +446,13 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 }
 
 /* small tablets and narrow windows: the header stays on one row (tabs without their port) */
-@media (min-width: 900px) and (max-width: 1099px) {
+@media (min-width: 900px) and (max-width: 1199px) {
   .js .header-inner { flex-wrap: nowrap; }
   .js .site-nav { min-width: 0; }
   .js .nav-list .port { display: none; }
 }
 /* wide but short screens (1366 x 768 laptops...): the pinned intro must fit in the window */
-@media (min-width: 1100px) and (max-height: 860px) {
+@media (min-width: 1100px) and (max-height: 860px), (min-width: 900px) and (orientation: landscape) and (min-height: 560px) and (max-height: 860px) {
   .js .hero-pin { padding: 12px 0; }
   .js .display { font-size: clamp(2rem, 7.2vh, 4.2rem); margin: 8px 0 10px; }
   .js .hero-pitch { margin-top: 8px; }
@@ -462,9 +462,34 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
   .js .hero-actions { margin-top: 14px; }
   .js .scroll-hint { display: none; }
 }
-/* phones held sideways: little height, the CV comes first */
-@media (max-width: 1099px) and (max-height: 500px) {
-  .js .rack-col { display: none; }
+/* phones and portrait tablets: the room fills the screen behind the CV; each section opens on its
+   device, then its text scrolls over the scene on a dark backdrop */
+@media (max-width: 1099px) and (orientation: portrait), (max-width: 899px) and (orientation: landscape) and (min-height: 560px) {
+  .story { position: relative; z-index: 2; }
+  .js .rack-col { display: block; position: fixed; z-index: 0; inset: 0; }
+  .js .rack-scene { position: absolute; inset: 0; }
+  .js .rack-img { top: calc(var(--header-h) + 16px); bottom: auto; height: 46vh; }
+  .js .rack-log { display: none; }
+  .js .hero, .js .block {
+    --gap: 54vh;
+    margin: 0 -16px; padding: var(--gap) 16px 36px;
+    background: linear-gradient(transparent calc(var(--gap) - 160px), rgba(11, 15, 20, .94) calc(var(--gap) - 16px));
+  }
+  .js .hero { --gap: 62vh; }
+  .js .block { min-height: 0; }
+}
+/* room on a tablet: a narrower CV column leaves space for the rack */
+@media (min-width: 900px) and (max-width: 1099px) and (orientation: landscape) and (min-height: 560px) {
+  .story { max-width: 54vw; }
+  .js .rack-loader { left: 54vw; }
+}
+/* phones held sideways: the CV on the left, the 3D rack beside it */
+@media (max-width: 1099px) and (orientation: landscape) and (max-height: 559px) {
+  .js main { display: block; }
+  .js .rack-col { display: block; position: fixed; z-index: 0; top: 0; right: 0; bottom: 0; width: 40vw; padding: 70px 8px 64px; }
+  .js .rack-scene { height: 100%; }
+  .js .rack-log { display: none; }
+  .js .story { margin-right: 40vw; }
 }
 @media (max-width: 899px) and (max-height: 500px) {
   .js .nav-list a { flex-direction: row; min-height: 40px; font-size: .75rem; }

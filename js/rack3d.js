@@ -35,10 +35,10 @@
     var z = norm(sub(e, t)), x = norm(cross([0, 1, 0], z)), y = cross(z, x);
     return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]);
   }
-  function perspective(fovy, aspect, near, far, shiftX) {
+  function perspective(fovy, aspect, near, far, shiftX, shiftY) {
     var f = 1 / Math.tan(fovy / 2);
-    // shiftX moves the image centre (lens shift): the rack sits right of centre without turning the camera
-    return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, shiftX, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0]);
+    // lens shift moves the image centre: the rack sits right of centre (or higher, on a phone) without turning the camera
+    return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, shiftX, shiftY, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0]);
   }
   function transform(m, p) {
     var x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13];
@@ -398,7 +398,7 @@
     var target = [240, -k.fy, D / 2]; // orbit around the front of the rack
     var yaw = -k.ry * Math.PI / 180, pitch = k.rx * Math.PI / 180;
     var eye = [target[0] + dist * Math.sin(yaw) * Math.cos(pitch), target[1] + dist * Math.sin(pitch), target[2] + dist * Math.cos(yaw) * Math.cos(pitch)];
-    var proj = perspective(fov, w / h, 40, 20000, -k.x * 2);
+    var proj = perspective(fov, w / h, 40, 20000, -k.x * 2, -(k.y || 0) * 2);
     var view = lookAt(eye, target), vp = mul(proj, view);
     cam.vp = vp; cam.eye = eye; cam.w = w; cam.h = h;
 

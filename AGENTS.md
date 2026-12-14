@@ -136,7 +136,12 @@ Police système sans-serif ; grand titre d'accroche en graisse 800 avec un mot e
 
 ### Responsive
 
-Mobile-first, aucun scroll horizontal. < 900 px : en-tête en une capsule compacte (boutons icônes + nom) et sections dans une **barre d'onglets flottante en bas**, à portée du pouce (style iOS). < 1100 px : la baie est une image fixe (36 vh au plus) en haut de page, entièrement câblée, sans WebGL (plus léger) ; le CV défile dessous. ≥ 1100 px : allée en WebGL plein écran derrière le CV (colonne de 600 px à gauche, assombrie pour la lisibilité), en-tête flottant en pilule de verre dépoli, façon iOS (une ligne, centrée).
+Mobile-first, aucun scroll horizontal. Le bouton « CV classique » a toujours un libellé visible (court sous 1360 px).
+
+- < 900 px : en-tête en une capsule compacte et sections dans une **barre d'onglets flottante en bas**, à portée du pouce (style iOS).
+- **Téléphones et tablettes en portrait** : l'allée en WebGL occupe tout l'écran derrière le CV. Chaque section commence par une ouverture (`--gap`, 54 vh) où la caméra cadre l'équipement (baie centrée dans le haut de l'écran : décalage optique vertical, zoom adapté à la largeur), puis son texte défile par-dessus sur un fond sombre. Porte et vue éclatée se jouent pendant le premier écran de défilement ; câbles, paquets et tiroir console comme sur ordinateur. Sans WebGL2 : image fixe de la baie en haut de l'écran.
+- Téléphones à l'horizontale (≤ 559 px de haut) : CV à gauche, baie en WebGL dans une colonne fixe à droite (40 vw), onglets sur une ligne.
+- **Allée plein écran** : ≥ 1100 px, ou ≥ 900 px à l'horizontale et ≥ 560 px de haut (tablettes) : allée en WebGL derrière le CV (colonne de 600 px, 54 vw sur tablette, assombrie pour la lisibilité), en-tête flottant en pilule de verre dépoli (une ligne, centrée). Sous 860 px de haut, l'accueil épinglé est compacté pour tenir dans la fenêtre.
 
 ## Validation avant livraison
 
