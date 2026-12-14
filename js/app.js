@@ -8,7 +8,10 @@
   root.classList.add('js');
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var wide = window.matchMedia('(min-width: 1100px)');
+  // the room behind the CV: wide screens, and tablets held sideways
+  var wide = window.matchMedia('(min-width: 1100px), (min-width: 900px) and (orientation: landscape) and (min-height: 560px)');
+  // a 3D rack (above or beside the CV) from small tablets up; portrait phones keep the lighter picture
+  var rack3dScreen = window.matchMedia('(min-width: 600px)');
   var header = document.querySelector('.site-header');
   var bar = document.querySelector('.scroll-progress span');
   var sections = Array.prototype.slice.call(document.querySelectorAll('.story > .block'));
@@ -16,7 +19,8 @@
   var scene = document.querySelector('.rack-scene');
   var logText = document.querySelector('.rack-log-text');
   var toggle = document.getElementById('toggle-classic');
-  var toggleLabel = toggle && toggle.querySelector('.tool-label');
+  var toggleLong = toggle && toggle.querySelector('.label-long');
+  var toggleShort = toggle && toggle.querySelector('.label-short');
   var servers = Array.prototype.slice.call(document.querySelectorAll('.server'));
 
   function isClassic() { return root.classList.contains('classic'); }
@@ -425,9 +429,9 @@
     });
   }
 
-  // The 3D room only on wide screens (a picture is enough, and lighter, on phones).
+  // The 3D rack from small tablets up (a picture is enough, and lighter, on portrait phones).
   function startScene() {
-    if (!built || gl3 || !wide.matches || !window.RACK3D || startScene.tried) return;
+    if (!built || gl3 || !(wide.matches || rack3dScreen.matches) || !window.RACK3D || startScene.tried) return;
     startScene.tried = true;
     gl3 = RACK3D.init(scene, config);
     if (!gl3) return;
@@ -667,8 +671,9 @@
     root.classList.toggle('classic', on);
     if (toggle) {
       toggle.setAttribute('aria-pressed', String(on));
-      toggleLabel.textContent = on ? 'Revenir à la baie réseau' : 'Afficher le CV classique';
-      toggle.title = toggleLabel.textContent;
+      toggleLong.textContent = on ? 'Revenir à la baie réseau' : 'Afficher le CV classique';
+      toggleShort.textContent = on ? 'Vue baie' : 'CV classique';
+      toggle.title = toggleLong.textContent;
     }
     // a CV on paper shows every project; the rack lets you open them one by one
     servers.forEach(function (server, k) { server.open = on || k === 0; });
@@ -700,7 +705,10 @@
   });
 
   window.addEventListener('resize', syncHeaderHeight);
-  if (wide.addEventListener) wide.addEventListener('change', function () { syncHeaderHeight(); startScene(); });
+  if (wide.addEventListener) {
+    wide.addEventListener('change', function () { syncHeaderHeight(); startScene(); });
+    rack3dScreen.addEventListener('change', startScene);
+  }
 
   setClassic(/[?&]classique\b/.test(location.search) || readPref());
   requestAnimationFrame(frame);
