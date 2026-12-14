@@ -683,7 +683,8 @@
   }
 
   function readingSection() {
-    var line = header.offsetHeight + 1, found = null;
+    // just under the floating header, with the room a section link leaves above its section
+    var line = header.getBoundingClientRect().bottom + 24, found = null;
     sections.forEach(function (section) { if (section.getBoundingClientRect().top <= line) found = section; });
     return found;
   }
@@ -710,8 +711,8 @@
       setClassic(on);
       savePref(on);
       // the two views have different heights: stay on the section being read
-      if (reading) reading.scrollIntoView({ block: 'start' });
-      else window.scrollTo(0, 0);
+      if (reading) reading.scrollIntoView({ block: 'start', behavior: 'instant' });
+      else window.scrollTo({ top: 0, behavior: 'instant' });
     });
   }
 
