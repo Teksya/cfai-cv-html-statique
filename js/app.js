@@ -10,8 +10,6 @@
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   // the room behind the CV: wide screens, and tablets held sideways
   var wide = window.matchMedia('(min-width: 1100px), (min-width: 900px) and (orientation: landscape) and (min-height: 560px)');
-  // a 3D rack (above or beside the CV) from small tablets up; portrait phones keep the lighter picture
-  var rack3dScreen = window.matchMedia('(min-width: 600px)');
   var header = document.querySelector('.site-header');
   var bar = document.querySelector('.scroll-progress span');
   var sections = Array.prototype.slice.call(document.querySelectorAll('.story > .block'));
@@ -429,9 +427,9 @@
     });
   }
 
-  // The 3D rack from small tablets up (a picture is enough, and lighter, on portrait phones).
+  // The 3D rack on every screen; without WebGL2, or on a slow device, the picture stays.
   function startScene() {
-    if (!built || gl3 || !(wide.matches || rack3dScreen.matches) || !window.RACK3D || startScene.tried) return;
+    if (!built || gl3 || !window.RACK3D || startScene.tried) return;
     startScene.tried = true;
     gl3 = RACK3D.init(scene, config);
     if (!gl3) return;
@@ -518,8 +516,8 @@
       return;
     }
     lastY = window.scrollY; lastW = window.innerWidth;
-    var big = wide.matches;
-    var still = reduceMotion.matches || !big; // no camera travel: small screens, reduced motion
+    var big = wide.matches; // the full room (pinned home, exploded view); smaller screens get the tour without them
+    var still = reduceMotion.matches; // no camera travel, cables plugged at once
     var s = storyPosition();
     var i = Math.min(sections.length - 1, Math.floor(s)), f = s - i;
 
@@ -555,7 +553,9 @@
 
     // home is pinned: its own progress opens the door, explodes the rack, puts it back
     var hr = hero.getBoundingClientRect();
-    var h = big ? clamp(-hr.top / Math.max(1, hr.height - window.innerHeight), 0, 1) : 1;
+    // pinned on wide screens; elsewhere the door and the exploded view play over the first screen of scrolling,
+    // while the scene still shows above the text
+    var h = clamp(-hr.top / Math.max(1, big ? hr.height - window.innerHeight : window.innerHeight * .6), 0, 1);
     var explode = still ? 0 : smooth(.34, .56, h) * (1 - smooth(.76, .94, h));
     if (heroCaption) heroCaption.style.opacity = explode.toFixed(3);
 
@@ -563,9 +563,14 @@
     if (still) key = { x: big ? .2 : 0, fy: 990, s: big ? .9 : 1, rx: 6, ry: -24 };
     else if (i === 0) key = lerpCam(lerpCam(CAM[0], HERO_EXPLODED, explode), CAM[1], smooth(.92, 1, h) * smooth(.3, 1, f));
     else key = lerpCam(CAM[i], CAM[Math.min(CAM.length - 1, i + 1)], smooth(.55, 1, f));
+    if (!big) {
+      // phone or tablet: the rack centred, zoomed out to fit a narrow frame, in the upper part on a tall one
+      var aspect = scene.clientWidth / Math.max(1, scene.clientHeight);
+      key = { x: 0, y: aspect < 1 ? .2 : 0, fy: key.fy, s: key.s * Math.min(1, aspect / .75), rx: key.rx, ry: key.ry };
+    }
     cam.x += (cam.tx - cam.x) * .06;
     cam.y += (cam.ty - cam.y) * .06;
-    view.cam = { x: key.x, fy: key.fy, s: key.s, rx: key.rx - (still ? 0 : cam.y * 3), ry: key.ry + (still ? 0 : cam.x * 6) };
+    view.cam = { x: key.x, y: key.y || 0, fy: key.fy, s: key.s, rx: key.rx - (still ? 0 : cam.y * 3), ry: key.ry + (still ? 0 : cam.x * 6) };
 
     // the door swings open on its hinge, then goes away once the tour starts
     view.door = still ? 1 : smooth(.04, .3, h);
@@ -705,10 +710,7 @@
   });
 
   window.addEventListener('resize', syncHeaderHeight);
-  if (wide.addEventListener) {
-    wide.addEventListener('change', function () { syncHeaderHeight(); startScene(); });
-    rack3dScreen.addEventListener('change', startScene);
-  }
+  if (wide.addEventListener) wide.addEventListener('change', syncHeaderHeight);
 
   setClassic(/[?&]classique\b/.test(location.search) || readPref());
   requestAnimationFrame(frame);
