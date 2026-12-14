@@ -558,9 +558,11 @@
     if (trace) {
       var r = trace.getBoundingClientRect();
       q = clamp((window.innerHeight * .55 - r.top) / r.height, 0, 1);
-      var y = q * trace.clientHeight;
+      // from the first router to the last one (each router is centred 13px below its hop's top)
+      var y0 = hops[0].offsetTop + 13, y1 = hops[hops.length - 1].offsetTop + 13;
+      var y = y0 + q * (y1 - y0);
       tracePacket.style.top = y.toFixed(1) + 'px';
-      hops.forEach(function (hop) { hop.classList.toggle('is-hit', reduceMotion.matches || y >= hop.offsetTop - 4); });
+      hops.forEach(function (hop) { hop.classList.toggle('is-hit', reduceMotion.matches || y >= hop.offsetTop + 9); });
     }
     if (!gl3) return;
 
