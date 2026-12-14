@@ -363,13 +363,15 @@
 
   // Adaptive quality: if frames come too slowly, render fewer pixels; if even
   // that is not enough, give up and let app.js show the flat picture instead.
-  var quality = 1, slow = 0, lastCall = 0;
+  // Judged on the average frame time over a few seconds: the short hitches of a fast scroll don't count.
+  var quality = 1, avg = 16, slowFor = 0, lastCall = 0;
   function watch(now) {
     var dt = now - lastCall; lastCall = now;
     if (dt > 200) return true;                       // idle or first frame: not a measure
-    slow = dt > 45 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow < 24) return true;
-    slow = 0;
+    avg += (dt - avg) * .03;
+    slowFor = avg > 45 ? slowFor + dt : 0;
+    if (slowFor < 2500) return true;
+    slowFor = 0;
     if (quality > .5) { quality -= .25; return true; }
     ready = false;
     canvas.hidden = true;
