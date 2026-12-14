@@ -657,6 +657,12 @@
     root.style.setProperty('--header-h', header.offsetHeight + 'px');
   }
 
+  function readingSection() {
+    var line = header.offsetHeight + 1, found = null;
+    sections.forEach(function (section) { if (section.getBoundingClientRect().top <= line) found = section; });
+    return found;
+  }
+
   function setClassic(on) {
     root.classList.toggle('classic', on);
     if (toggle) {
@@ -674,8 +680,12 @@
     toggle.hidden = false;
     toggle.addEventListener('click', function () {
       var on = !isClassic();
+      var reading = readingSection();
       setClassic(on);
       savePref(on);
+      // the two views have different heights: stay on the section being read
+      if (reading) reading.scrollIntoView({ block: 'start' });
+      else window.scrollTo(0, 0);
     });
   }
 
