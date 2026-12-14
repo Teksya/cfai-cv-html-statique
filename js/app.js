@@ -496,6 +496,7 @@
   }
 
   var cam = { x: 0, y: 0, tx: 0, ty: 0 };
+  var camView = null, camLag = 0; // the camera as drawn, and how far it still is from where the scroll wants it
   window.addEventListener('pointermove', function (event) {
     if (event.pointerType !== 'mouse') return;
     cam.tx = event.clientX / window.innerWidth * 2 - 1;
@@ -538,7 +539,7 @@
     requestAnimationFrame(frame);
     if (isClassic() || document.hidden) return;
     // idle (no scroll, mouse settled, no packet on its way): only the LEDs blink, a few times a second
-    var moving = Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) > .002;
+    var moving = Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) > .002 || camLag > .002;
     var busy = gl3 && wanIdx >= 0 && view.cables[wanIdx] >= 1 && current >= 5 && !reduceMotion.matches;
     if (window.scrollY === lastY && window.innerWidth === lastW && !moving && !busy && current !== -1) {
       if (gl3 && (now - lastDraw > 250 || RACK3D.dirty())) draw(now);
@@ -602,7 +603,13 @@
     }
     cam.x += (cam.tx - cam.x) * .06;
     cam.y += (cam.ty - cam.y) * .06;
-    view.cam = { x: key.x, y: key.y || 0, fy: key.fy, s: key.s, rx: key.rx - (still ? 0 : cam.y * 3), ry: key.ry + (still ? 0 : cam.x * 6) };
+    // the camera glides to where the scroll wants it: a fast scroll can't jerk it around
+    // (y stays exact on phones, where the device follows its opening in the page)
+    if (!camView || still) camView = { x: key.x, fy: key.fy, s: key.s, rx: key.rx, ry: key.ry };
+    else ['x', 'fy', 's', 'rx', 'ry'].forEach(function (n) { camView[n] += (key[n] - camView[n]) * .12; });
+    camLag = Math.abs(key.x - camView.x) + Math.abs(key.s - camView.s) + Math.abs(key.fy - camView.fy) / 100 +
+      (Math.abs(key.rx - camView.rx) + Math.abs(key.ry - camView.ry)) / 10;
+    view.cam = { x: camView.x, y: key.y || 0, fy: camView.fy, s: camView.s, rx: camView.rx - (still ? 0 : cam.y * 3), ry: camView.ry + (still ? 0 : cam.x * 6) };
 
     // the door swings open on its hinge, then goes away once the tour starts
     view.door = still ? 1 : smooth(.04, .3, h);
