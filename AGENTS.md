@@ -31,7 +31,7 @@ Contact : **lien vers le profil GitHub uniquement** (texte explicite, ex. « Voi
   - `js/app.js` dessine les façades de la **baie réseau** en SVG, définit câbles, couches et caméra, et pilote tout au **scroll** (boucle `requestAnimationFrame`) : caméra, câbles qui se branchent, paquets, tiroir console, révélations de texte, compteurs ;
   - `js/rack3d.js` est un **moteur WebGL2 écrit à la main** (aucune bibliothèque) qui affiche l'allée de datacenter dans un `canvas` décoratif (`aria-hidden`) ;
   - gère la bascule « CV classique » (`html.classic`, mémorisée dans `localStorage`, forcée par `?classique`, imposée à l'impression) et ouvre alors tous les projets (`details`).
-- **Export PDF** : `cv-olivier-dutoit.pdf` est généré depuis la vue classique (voir « Régénérer le PDF »). Le régénérer et le commiter à chaque modification du contenu.
+- **Export PDF** : `cv-olivier-dutoit.pdf` est généré depuis la vue classique (voir « Régénérer le PDF »). Il doit tenir sur **une page A4** (impression sur deux colonnes) avec le **QR code** vers le site (`.print-qr`, SVG en ligne, visible seulement à l'impression). Le régénérer et le commiter à chaque modification du contenu.
 
 ### Organisation du CSS
 
