@@ -606,46 +606,61 @@ html.classic {
 /* ---------- Print ----------
    With JS, printing switches to the classic view (see app.js).
    These rules also cover printing without JS. */
+/* the QR code to the live site only shows on paper */
+.print-qr { display: none; }
+
+/* printed CV (and the PDF export): one A4 page, two columns, the live site one scan away */
 @media print {
-  @page { margin: 14mm 12mm; }
+  @page { size: A4; margin: 9mm 10mm; }
   html { --ink: #000; --ink-muted: #333; --line: #999; --accent: #000; --panel: #fff; --panel-2: #fff; --bg-2: #fff; }
-  body { background: #fff; color: #000; font-size: 9.5pt; line-height: 1.35; }
+  body { background: #fff; color: #000; font-size: 7.8pt; line-height: 1.28; padding: 0 !important; }
   .reveal { opacity: 1 !important; transform: none !important; }
-  .display { font-size: 13pt; margin: 2pt 0; }
-  .stats strong { font-size: 13pt; }
-  .stats { margin-top: 4pt; padding-top: 4pt; }
-  .site-header, .rack-col, .skip-link, .sprite, .scroll-hint, .block-port, .block-intro, .packet,
-  .hero .hero-actions .btn-primary, .term-bar, .term-line, .footer-links, .footer-meta a, .led,
-  .trace::before, .hop::before, .srv-id, .hop-num, .boot-state, .jack, .brand-led { display: none !important; }
-  main { display: block !important; max-width: none; padding: 0; }
-  .block, .hero { min-height: 0 !important; padding: 6pt 0; display: block !important; }
-  .block-head { margin-bottom: 4pt; border-bottom: 1.5pt solid #000; }
-  .block-head h2 { font-size: 14pt; }
-  .hero h1 { font-size: 22pt; margin: 0; }
-  .hero-role { font-size: 12pt; }
-  .hero-pitch, .hero-facts, .hero-actions { margin-top: 4pt; }
+  .site-header, .rack-col, .skip-link, .sprite, .scroll-hint, .block-port, .block-intro, .packet, .kicker, .display,
+  .stats, .hero-caption, .hero-actions, .term-bar, .term-line, .led, .trace::before, .hop::before, .srv-id, .hop-num,
+  .boot-state, .jack, .brand-led, .status-cmd, #contact, .site-footer { display: none !important; }
+  main { display: block !important; max-width: none; padding: 0; margin: 0; }
+  .story { display: block !important; columns: 2; column-gap: 7mm; max-width: none; margin: 0 !important; }
+  .block, .hero { min-height: 0 !important; height: auto !important; padding: 0 0 5pt !important; margin: 0 !important;
+    display: block !important; background: none !important; }
+  .hero { column-span: all; display: grid !important; grid-template-columns: 1fr auto; gap: 0 6mm; align-items: center;
+    border-bottom: 1.5pt solid #000; padding-bottom: 4pt !important; margin-bottom: 5pt !important; }
+  .hero-pin { position: static !important; min-height: 0 !important; display: contents !important; padding: 0 !important; }
+  .hero h1 { font-size: 20pt !important; line-height: 1.05; margin: 0; grid-column: 1; }
+  .hero-role { font-size: 10pt !important; font-weight: 700; margin: 1pt 0 0; grid-column: 1; }
+  .hero-pitch { margin: 2pt 0 0; grid-column: 1; font-size: 8pt !important; max-width: none !important; }
+  .hero-facts { margin: 2pt 0 0; gap: 0 10pt; font-size: 7.5pt; grid-column: 1; }
+  .print-qr { display: flex; grid-column: 2; grid-row: 1 / span 4; flex-direction: column; align-items: center; gap: 2pt;
+    margin: 0; font: 6.5pt/1.2 var(--mono); text-align: center; }
+  .print-qr svg { width: 22mm; height: 22mm; }
+  .block-head { margin: 0 0 3pt; padding: 0 0 1pt; border-bottom: 1pt solid #000; break-after: avoid; }
+  .block-head h2 { font-size: 10pt !important; letter-spacing: .04em; margin: 0; }
+  .story h3 { font-size: 8.2pt !important; line-height: 1.25; margin: 0 0 1pt !important; }
   .card, .bootlog li, .terminal, .server { background: none; box-shadow: none; border: 0; padding: 0; }
   .port-card { border-left: 0; }
-  .patch-grid, .status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6pt 14pt; }
-  .servers { grid-template-columns: repeat(2, 1fr); gap: 3pt 14pt; }
-  .trace { padding-left: 0; gap: 6pt; grid-template-columns: repeat(2, 1fr); column-gap: 14pt; }
-  .hop { opacity: 1 !important; break-inside: avoid; }
-  .card h3, .hop h3, .bootlog h3 { font-size: 10.5pt; margin-bottom: 2pt; }
-  .chips { gap: 0 4px; }
-  .chips li { padding: 0; border: 0; background: none; }
+  .patch-grid, .status-grid, .servers, .trace, .bootlog { display: grid !important; grid-template-columns: 1fr !important; gap: 3pt !important; padding: 0 !important; margin: 0 !important; }
+  .chips { gap: 0 3px; }
+  .chips li { padding: 0; border: 0; background: none; font-size: 7.5pt; }
   .chips li:not(:last-child)::after { content: " ·"; }
-  .server summary { min-height: 0; padding: 0; }
+  .hop { opacity: 1 !important; padding: 0 !important; break-inside: avoid; }
+  .hop-meta { font-size: 7pt; margin: 0; }
+  .hop ul, .hop li { margin: 0; }
+  .hop li { padding-left: 8pt; font-size: 7.5pt; line-height: 1.25; margin: 0 !important; }
+  .tag { padding: 0 3pt; font-size: 6.5pt; }
+  .group-title { font-size: 7.5pt !important; margin: 3pt 0 2pt !important; }
+  .server summary { min-height: 0; padding: 0; font-weight: 700; }
   .server summary::before, .server summary::after { display: none; }
-  .srv-body { padding: 0 0 4pt; }
-  .stack, .tag, .hop-meta { font-size: 8.5pt; }
-  .bootlog { gap: 4pt; }
-  .bootlog li { grid-template-columns: 1fr; }
+  .srv-body { padding: 0; }
+  .srv-body p { margin: 0; display: inline; }
+  .srv-body p.stack::before { content: " — "; }
+  .stack, .hop-meta, .bootlog p { font-size: 7pt !important; }
+  .server p, .srv-body { font-size: 7.5pt !important; }
+  .bootlog li { grid-template-columns: 1fr; gap: 0; }
   .bootlog li > p:last-child { grid-column: 1; }
-  .term-body { padding: 0; }
-  .btn { min-height: 0; padding: 2pt 6pt; border: 1px solid #999; background: none; color: #000; }
-  .btn::after { content: " : " attr(href); font-weight: 400; }
-  .site-footer { background: none; border: 0; margin: 0; }
-  .footer-inner { padding: 6pt 0 0; display: block; }
-  .card, .hop, .server, .bootlog li { break-inside: avoid; }
-  a { color: #000; }
+  .svc-list { display: inline; padding: 0; }
+  .svc-list li { display: inline; }
+  .svc-list li:not(:last-child)::after { content: " · "; }
+  .status-card h3 { display: inline; }
+  .status-card h3::after { content: " : "; }
+  .card, .server, .bootlog li, .status-card { break-inside: avoid; }
+  a { color: #000; text-decoration: none; }
 }
