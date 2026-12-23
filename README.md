@@ -2,29 +2,19 @@
 
 En ligne : https://teksya.github.io/cfai-cv-html-statique/ — [PageSpeed Insights (mobile)](https://pagespeed.web.dev/report?url=https%3A%2F%2Fteksya.github.io%2Fcfai-cv-html-statique%2F&hl=fr&form_factor=mobile)
 
-CV en ligne sur une seule page HTML : le CV d'un futur administrateur réseaux et systèmes, **câblé dans une baie réseau en 3D** au fil du défilement. Réalisé dans le cadre du sujet [cv_html_statique](https://github.com/fabrice1618/cv_html_statique).
+CV en ligne sur une seule page HTML, **sans CSS ni JavaScript** : un seul fichier `index.html`, affiché avec le rendu par défaut du navigateur. Réalisé dans le cadre du sujet [cv_html_statique](https://github.com/fabrice1618/cv_html_statique).
 
 ## Stack
 
-- HTML5 sémantique, écrit à la main
-- CSS local uniquement (`css/style.css`) : aucune dépendance externe, aucun build, aucun backend, aucune webfont, aucune image
-- JavaScript vanilla en amélioration progressive : la baie est dessinée en SVG (`js/app.js`) et affichée par un moteur WebGL2 écrit à la main (`js/rack3d.js`, sans bibliothèque) ; sans WebGL2 ou sur un PC trop lent, une image de la baie câblée prend le relais
+- HTML5 sémantique écrit à la main, dans un seul fichier `index.html`
+- Aucune feuille de style, aucun script, aucune image, aucune dépendance externe, aucun build
 
-## Concept
+## Contenu
 
-- Sur grand écran, une **allée de datacenter** occupe la fenêtre derrière le CV : sol technique, chemin de câbles, baies voisines qui ont chacune leur configuration, vues à travers leurs portes perforées.
-- **Accueil épinglé** : en défilant, la porte de la baie s'ouvre, puis vue éclatée de ses équipements couche par couche (« Chaque U compte. »).
-- **Chaque section branche ses câbles** et la caméra se place sur l'équipement concerné :
-  - Compétences : six cordons de brassage, un par famille, de la même couleur que la carte ;
-  - Expériences : un `traceroute` ; un paquet descend le câble à côté des expériences et remonte la fibre dans la baie ;
-  - Projets : chaque projet est un serveur physique de la baie (`srv-01` à `srv-10`) qui se branche au switch ; dans la page, on ouvre chaque serveur pour lire le projet ;
-  - Formation : l'alimentation (onduleur, PDU), présentée comme un journal de démarrage ;
-  - Profil : le tiroir de la console KVM sort, l'écran se relève et le profil s'y tape ;
-  - Contact : la fibre WAN monte vers Internet, des paquets partent en continu ; terminal avec les liens.
-- Grand titre avec mot en italique, compteurs, textes qui apparaissent, en-tête flottant.
-- Bouton **« Afficher le CV classique »** : même contenu en page sobre (mémorisé, ou `?classique`). **« Exporter en PDF »** : `cv-olivier-dutoit.pdf`, généré depuis la vue classique.
-- Sans JavaScript, ou en vue classique, le CV est une page normale qui défile. Sur téléphone et tablette, l'allée 3D reste en plein écran : chaque section s'ouvre sur son équipement, puis le texte défile par-dessus.
-- Accessibilité : lien d'évitement, navigation clavier, `aria-current` sur la section courante, contrastes AA, `prefers-reduced-motion` (caméra fixe, câbles déjà branchés), `forced-colors`.
+- En-tête : nom (`h1`), poste visé, navigation par ancres vers chaque section et lien vers le PDF.
+- Sections `Compétences`, `Expériences`, `Projets`, `Formation`, `Profil`, `Me contacter`, chacune avec son `h2`.
+- Contact par les profils GitHub et LinkedIn et le portfolio uniquement.
+- Le PDF `cv-olivier-dutoit.pdf` est l'impression de la page par le navigateur.
 
 ## Lancer en local
 
@@ -37,10 +27,7 @@ Puis ouvrir http://localhost:8000. La commande pour régénérer le PDF est dans
 ## Structure
 
 ```
-index.html            page unique
-css/style.css         thème, composants, vue classique, impression
-js/rack3d.js          moteur WebGL2 de la scène
-js/app.js             façades SVG, scroll, câbles, vue classique
+index.html            page unique (HTML seul)
 cv-olivier-dutoit.pdf export PDF du CV
 robots.txt, sitemap.xml référencement
 cv_base.md            contenu source du CV
@@ -79,19 +66,20 @@ Site testé : https://teksya.github.io/cfai-cv-html-statique/ (PageSpeed relevé
 | Site peu intuitif : on ne comprend pas tout de suite qu'il faut faire défiler | l'accueil épinglé bouge à peine la page, et l'indication était une ligne de texte discrète, masquée sur les écrans peu hauts | indication fixe « Faites défiler pour ouvrir la baie » avec une flèche animée, cliquable (avance d'un écran), qui rebondit vers le bas après 4 s sans défilement et disparaît à la fin de l'accueil | visible dès le premier écran de 390 × 844 à 1920 × 1080 ; trois clics suffisent pour traverser l'accueil sur ordinateur |
 | La scène 3D se bloque quand on fait défiler très vite | les sauts de défilement provoquent des images ponctuellement lentes (50 ms) ; le moteur les comptait comme une machine trop lente, baissait la qualité puis remplaçait la 3D par l'image fixe ; la caméra sautait d'une position à l'autre | qualité jugée sur la moyenne des images sur environ 2,5 s (les à-coups brefs ne comptent plus) ; la caméra glisse vers sa position au lieu d'y sauter | six allers-retours de la page à 500 px par image : 3D toujours affichée, pleine résolution, aucune erreur |
 | PDF de 3 pages, sans lien vers le site | mise en page d'impression sur une colonne, avec toutes les descriptions en grand | impression sur deux colonnes en A4, titres resserrés, contact remplacé par un QR code vers le site et le lien GitHub en en-tête | 3 pages → 1 page A4 (export et Ctrl+P depuis la vue baie) ; toujours ni e-mail, ni téléphone, ni adresse |
+| Consigne du TP : tout dans un fichier HTML, sans CSS ni JavaScript | la version « baie réseau 3D » reposait sur `css/style.css`, `js/app.js` et `js/rack3d.js` (147 ko) | page réécrite en HTML seul ; `css/` et `js/` supprimés ; décor (baie, LED, ports, QR code) retiré, contenu du CV inchangé | 4 fichiers → 1 ; PDF imprimé avec le rendu par défaut : 1 page → 5 pages |
 | En-tête trop chargé sur mobile | navigation en haut, sur plusieurs lignes | capsule compacte en haut, barre d'onglets flottante en bas | aucun défilement horizontal à 375 px et 768 px |
 | Contrastes à vérifier | texte secondaire gris sur fond sombre | couleurs recalculées | texte secondaire ≥ 7:1 sur les cartes (AA) |
-| Référencement | données de base seulement | données structurées `Person` (JSON-LD), `sitemap.xml`, `theme-color`, URL canonique | SEO 100 sur PageSpeed |
+| Référencement | données de base seulement | `sitemap.xml` et URL canonique (les données structurées JSON-LD et `theme-color` ont été retirés avec le passage au HTML seul) | SEO 100 sur PageSpeed |
 
 ### Tests manuels
 
-- Clavier : à relever (lien d'évitement, navigation, focus visible sur chaque lien et bouton).
-- Largeur 375 px : aucun défilement horizontal, barre d'onglets entièrement visible.
-- Sans JavaScript, en vue classique et à l'impression : le CV complet défile sur une colonne.
+- Clavier : à relever (lien d'évitement, navigation, focus visible par défaut du navigateur).
+- Largeur 375 px : texte qui se replie, aucun défilement horizontal (balise `viewport`).
 - Confidentialité : ni e-mail, ni téléphone, ni adresse, ni âge dans le HTML et dans le PDF ; contact par le profil GitHub.
 
 ### Limites connues
 
+- Sans CSS, la mise en page est celle du navigateur : pas de colonnes, pas de thème, et le PDF fait 5 pages au lieu d'une.
+- Les scores PageSpeed et W3C ci-dessus concernent la version précédente : à relever de nouveau.
 - GitHub Pages impose un cache de 10 minutes sur tous les fichiers : non modifiable.
-- La feuille de style bloque le premier rendu environ 40 ms : l'intégrer dans le HTML compliquerait le projet pour un gain minime.
 - `robots.txt` n'est lu qu'à la racine d'un domaine : sur une page de projet GitHub, il est ignoré (sans conséquence).

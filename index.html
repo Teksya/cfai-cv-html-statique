@@ -3,449 +3,264 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script>
-    // Set before the first paint (app.js is deferred): the layout is final from the start, nothing jumps.
-    (function (root) {
-      root.classList.add('js');
-      try {
-        if (/[?&]classique\b/.test(location.search) || localStorage.getItem('cv-view') === 'classic') root.classList.add('classic');
-      } catch (e) { /* storage blocked */ }
-    })(document.documentElement);
-  </script>
   <title>Olivier Dutoit — CV, alternant BTS SIO SISR (réseaux et systèmes)</title>
   <meta name="description" content="CV d'Olivier Dutoit, alternant BTS SIO option SISR à Saint-Étienne : Windows Server, Linux, Active Directory, réseaux, Proxmox et projets d'infrastructure auto-hébergée.">
   <link rel="canonical" href="https://teksya.github.io/cfai-cv-html-statique/">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0b0f14">
   <meta property="og:type" content="profile">
   <meta property="og:title" content="Olivier Dutoit — CV, alternant BTS SIO SISR">
-  <meta property="og:description" content="Réseaux, systèmes, virtualisation et homelab : le CV d'Olivier Dutoit, câblé dans une baie réseau en 3D.">
+  <meta property="og:description" content="Réseaux, systèmes, virtualisation et homelab : le CV d'Olivier Dutoit, alternant BTS SIO SISR.">
   <meta property="og:url" content="https://teksya.github.io/cfai-cv-html-statique/">
   <meta property="og:locale" content="fr_FR">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20x='4'%20y='3'%20width='24'%20height='26'%20rx='3'%20fill='%23151d27'%20stroke='%236cb6ff'%20stroke-width='2'/%3E%3Cpath%20d='M9%2010h14M9%2016h14M9%2022h14'%20stroke='%232a3542'%20stroke-width='3'/%3E%3Ccircle%20cx='23'%20cy='10'%20r='2'%20fill='%233fd27a'/%3E%3Ccircle%20cx='23'%20cy='16'%20r='2'%20fill='%233fd27a'/%3E%3Ccircle%20cx='23'%20cy='22'%20r='2'%20fill='%23ffb547'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    "name": "Olivier Dutoit",
-    "jobTitle": "Alternant BTS SIO option SISR",
-    "url": "https://teksya.github.io/cfai-cv-html-statique/",
-    "address": { "@type": "PostalAddress", "addressLocality": "Saint-Étienne", "addressCountry": "FR" },
-    "worksFor": { "@type": "Organization", "name": "Bernard Bonnefond" },
-    "alumniOf": { "@type": "EducationalOrganization", "name": "LPP Marc Seguin, Annonay" },
-    "knowsAbout": ["Windows Server", "Linux", "Active Directory", "Réseaux", "Proxmox VE", "Docker", "PowerShell", "Bash"],
-    "knowsLanguage": ["fr", "en"],
-    "sameAs": ["https://github.com/Teksya", "https://www.linkedin.com/in/olivier-dutoit", "https://www.olivier-dutoit.fr"]
-  }
-  </script>
-  <script src="js/rack3d.js" defer></script>
-  <script src="js/app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <a href="#contenu">Aller au contenu</a>
 
-  <svg class="sprite" aria-hidden="true" focusable="false">
-    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
-    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
-    <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></symbol>
-    <symbol id="i-cap" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5L2 9Z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6"/></symbol>
-    <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 7.5v9M18 10.5c0 4-6 3-11 6.5"/></symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
-  </svg>
-
-  <header class="site-header">
-    <div class="header-inner">
-      <div class="view-tools">
-        <button type="button" class="tool-btn tool-primary" id="toggle-classic" aria-pressed="false" title="Afficher le CV classique" hidden>
-          <svg class="icon" aria-hidden="true"><use href="#i-doc"/></svg>
-          <span class="tool-label"><span class="label-long">Afficher le CV classique</span><span class="label-short">CV classique</span></span>
-        </button>
-        <a class="tool-btn" href="cv-olivier-dutoit.pdf" type="application/pdf" download title="Exporter le CV en PDF">
-          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-          <span class="tool-text">Exporter en PDF</span>
-        </a>
-      </div>
-      <a class="brand" href="#accueil">
-        <span class="brand-led" aria-hidden="true"></span>
-        <span class="brand-text">
-          <span class="brand-name">Olivier Dutoit</span>
-          <span class="brand-sub">baie SISR · Saint-Étienne</span>
-        </span>
-      </a>
-      <nav class="site-nav" aria-label="Sections du CV">
-        <ol class="nav-list">
-          <li><a href="#competences"><span class="port" aria-hidden="true">Gi0/1</span> <span class="nav-label">Compétences</span></a></li>
-          <li><a href="#experiences"><span class="port" aria-hidden="true">Gi0/2</span> <span class="nav-label">Expériences</span></a></li>
-          <li><a href="#projets"><span class="port" aria-hidden="true">Gi0/3</span> <span class="nav-label">Projets</span></a></li>
-          <li><a href="#formation"><span class="port" aria-hidden="true">Gi0/4</span> <span class="nav-label">Formation</span></a></li>
-          <li><a href="#profil"><span class="port" aria-hidden="true">Gi0/5</span> <span class="nav-label">Profil</span></a></li>
-          <li><a href="#contact"><span class="port" aria-hidden="true">WAN</span> <span class="nav-label">Contact</span></a></li>
-        </ol>
-      </nav>
-    </div>
-    <div class="scroll-progress" aria-hidden="true"><span></span></div>
+  <header>
+    <h1>Olivier Dutoit</h1>
+    <p><strong>Alternant BTS SIO option SISR</strong> · Saint-Étienne, Loire</p>
+    <p>Réseaux. Systèmes. <em>Homelab.</em></p>
+    <nav aria-label="Sections du CV">
+      <ul>
+        <li><a href="#competences">Compétences</a></li>
+        <li><a href="#experiences">Expériences</a></li>
+        <li><a href="#projets">Projets</a></li>
+        <li><a href="#formation">Formation</a></li>
+        <li><a href="#profil">Profil</a></li>
+        <li><a href="#contact">Contact</a></li>
+        <li><a href="cv-olivier-dutoit.pdf" type="application/pdf" download>Télécharger le CV en PDF</a></li>
+      </ul>
+    </nav>
   </header>
 
-  <main id="contenu" tabindex="-1">
-    <div class="story">
+  <main id="contenu">
+    <section id="accueil" aria-labelledby="titre-accueil">
+      <h2 id="titre-accueil">En bref</h2>
+      <p>En alternance chez <strong>Bernard Bonnefond</strong> et au <strong>CFAI Loire Drôme Ardèche</strong> (2026–2028). Postes Windows, serveurs Linux et homelab Proxmox auto-hébergé : supervision, réseau et sécurité.</p>
+      <ul>
+        <li>Alternance depuis <time datetime="2026-08">août 2026</time></li>
+        <li>Bac Pro CIEL, mention Très Bien</li>
+        <li><strong>6</strong> expériences professionnelles, <strong>10</strong> projets réalisés, <strong>2</strong> mentions Très Bien</li>
+      </ul>
+    </section>
 
-      <section id="accueil" class="block hero" aria-labelledby="titre-accueil" data-log="boot : baie 42U sous tension, liens en attente de câblage">
-        <div class="hero-pin">
-          <p class="kicker"><span class="led" aria-hidden="true"></span> Baie réseau · Saint-Étienne</p>
-          <p class="display">Réseaux. Systèmes. <em>Homelab.</em></p>
-          <h1 id="titre-accueil">Olivier Dutoit</h1>
-          <p class="hero-role">Alternant BTS SIO option SISR</p>
-          <p class="hero-pitch">En alternance chez <strong>Bernard Bonnefond</strong> et au <strong>CFAI Loire Drôme Ardèche</strong> (2026–2028). Postes Windows, serveurs Linux et homelab Proxmox auto-hébergé : supervision, réseau et sécurité.</p>
-          <ul class="hero-facts">
-            <li><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Saint-Étienne, Loire</li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-briefcase"/></svg> Alternance depuis <time datetime="2026-08">août 2026</time></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-cap"/></svg> Bac Pro CIEL, mention Très Bien</li>
-          </ul>
-          <ul class="stats">
-            <li><strong data-count="6">6</strong> expériences professionnelles</li>
-            <li><strong data-count="10">10</strong> projets réalisés</li>
-            <li><strong data-count="2">2</strong> mentions Très Bien</li>
-          </ul>
-          <p class="hero-actions">
-            <a class="btn btn-primary" href="#competences">Câbler la baie</a>
-            <a class="btn" href="https://github.com/Teksya" target="_blank" rel="noopener noreferrer">Voir mon profil GitHub<span class="vh"> (nouvel onglet)</span></a>
-          </p>
-          <p class="scroll-hint" aria-hidden="true">Faites défiler pour ouvrir la baie</p>
-          <!-- printed CV only: a QR code to the live site -->
-          <p class="print-qr"><svg viewBox="0 0 33 33" width="66" height="66" aria-hidden="true"><path stroke="#000" d="M0 0.5h7m3 0h4m3 0h3m1 0h1m1 0h1m2 0h7m-33 1h1m5 0h1m3 0h2m1 0h5m3 0h2m3 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h4m1 0h1m1 0h3m1 0h2m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h2m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h6m1 0h1m1 0h2m2 0h1m1 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h3m3 0h4m2 0h2m4 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h5m1 0h2m2 0h1m2 0h2m1 0h1m-25 1h1m1 0h5m2 0h1m1 0h5m1 0h1m8 0h5m-29 1h1m1 0h1m2 0h2m1 0h3m3 0h1m1 0h4m1 0h1m2 0h2m1 0h2m1 0h1m-33 1h1m2 0h1m1 0h2m1 0h5m2 0h2m1 0h1m1 0h3m5 0h1m1 0h2m-27 1h1m1 0h3m1 0h2m1 0h2m4 0h7m1 0h4m-32 1h2m2 0h4m7 0h1m2 0h1m6 0h1m2 0h2m1 0h2m-33 1h1m1 0h2m4 0h1m1 0h1m2 0h5m2 0h1m2 0h1m1 0h2m4 0h2m-28 1h2m7 0h1m3 0h2m2 0h1m2 0h2m3 0h2m-29 1h3m3 0h1m1 0h4m1 0h1m2 0h3m2 0h3m1 0h3m-31 1h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m2 0h1m1 0h2m1 0h2m1 0h1m1 0h3m2 0h1m-32 1h2m4 0h1m1 0h2m2 0h2m1 0h5m2 0h1m1 0h3m1 0h2m1 0h1m-33 1h2m1 0h1m1 0h2m1 0h2m2 0h1m2 0h1m1 0h1m4 0h1m2 0h1m1 0h2m1 0h1m-31 1h2m1 0h1m1 0h1m2 0h2m6 0h3m2 0h4m2 0h4m1 0h1m-33 1h8m1 0h2m1 0h1m1 0h3m2 0h3m1 0h3m1 0h3m1 0h1m-32 1h1m2 0h3m1 0h3m1 0h1m3 0h1m1 0h2m2 0h1m1 0h1m2 0h2m1 0h2m1 0h1m-33 1h1m1 0h2m2 0h1m4 0h2m1 0h4m2 0h1m1 0h1m1 0h2m1 0h1m2 0h2m-32 1h1m1 0h1m2 0h1m1 0h3m2 0h1m1 0h2m5 0h2m5 0h5m-33 1h1m5 0h1m7 0h2m1 0h2m3 0h1m1 0h5m2 0h2m-25 1h1m1 0h1m5 0h1m1 0h4m2 0h1m3 0h1m1 0h3m-33 1h7m4 0h3m1 0h2m1 0h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h1m1 0h1m1 0h3m5 0h2m1 0h2m3 0h5m-33 1h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h1m2 0h1m2 0h1m2 0h6m-30 1h1m1 0h3m1 0h1m1 0h1m5 0h4m2 0h1m2 0h3m2 0h2m2 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h2m2 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h2m-31 1h1m5 0h1m2 0h2m5 0h1m2 0h5m4 0h3m-31 1h7m1 0h1m1 0h1m1 0h2m3 0h1m1 0h2m1 0h4m1 0h1m3 0h1"/></svg><span>Version en ligne<br>teksya.github.io/cfai-cv-html-statique<br>GitHub : github.com/Teksya</span></p>
-          <p class="hero-caption" aria-hidden="true">Chaque <em>U</em> compte.</p>
-        </div>
-      </section>
+    <section id="competences" aria-labelledby="titre-competences">
+      <h2 id="titre-competences">Compétences</h2>
+      <article>
+        <h3>Systèmes et infrastructures</h3>
+        <ul>
+          <li>Windows Server 2016 / 2019 / 2022</li>
+          <li>Debian, Ubuntu, Kali</li>
+          <li>Active Directory, GPO, droits</li>
+          <li>PowerShell, Bash</li>
+          <li>DNS, mail</li>
+          <li>NAS OpenMediaVault, SMB/NFS, RAID</li>
+          <li>Nextcloud</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Réseaux</h3>
+        <ul>
+          <li>VLAN, routage</li>
+          <li>Pare-feu, VPN</li>
+          <li>Cisco IOS</li>
+          <li>Mikrotik RouterOS</li>
+          <li>HP Aruba</li>
+          <li>Wireshark</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Virtualisation et conteneurs</h3>
+        <ul>
+          <li>Proxmox VE (KVM)</li>
+          <li>Docker</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Sécurité et supervision</h3>
+        <ul>
+          <li>fail2ban</li>
+          <li>Centralisation des logs SSH</li>
+          <li>Monitoring Proxmox</li>
+          <li>Alertes webhook et e-mail</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Développement et outils</h3>
+        <ul>
+          <li>JavaScript, Node.js (Express, EJS)</li>
+          <li>PHP, Python, C#</li>
+          <li>HTML / CSS, Tailwind CSS</li>
+          <li>Flutter / Dart</li>
+          <li>SQLite, MySQL</li>
+          <li>Git, Figma, Canva</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Support et méthode</h3>
+        <ul>
+          <li>Support utilisateurs, sur site et à distance</li>
+          <li>Diagnostic et résolution d'incidents</li>
+          <li>Autonomie</li>
+          <li>Veille technologique</li>
+        </ul>
+      </article>
+    </section>
 
-      <section id="competences" class="block" aria-labelledby="titre-competences" data-log="%LINK-3-UPDOWN: Gi0/1 à Gi0/6, état up : panneau de brassage câblé">
-        <header class="block-head">
-          <p class="block-port"><span class="led" aria-hidden="true"></span> Gi0/1 · panneau de brassage</p>
-          <h2 id="titre-competences">Compétences</h2>
-        </header>
-        <div class="patch-grid">
-          <article class="card port-card" style="--cable: var(--c-blue)">
-            <h3><span class="jack" aria-hidden="true"></span> Systèmes et infrastructures</h3>
-            <ul class="chips">
-              <li>Windows Server 2016 / 2019 / 2022</li>
-              <li>Debian, Ubuntu, Kali</li>
-              <li>Active Directory, GPO, droits</li>
-              <li>PowerShell, Bash</li>
-              <li>DNS, mail</li>
-              <li>NAS OpenMediaVault, SMB/NFS, RAID</li>
-              <li>Nextcloud</li>
-            </ul>
-          </article>
-          <article class="card port-card" style="--cable: var(--c-yellow)">
-            <h3><span class="jack" aria-hidden="true"></span> Réseaux</h3>
-            <ul class="chips">
-              <li>VLAN, routage</li>
-              <li>Pare-feu, VPN</li>
-              <li>Cisco IOS</li>
-              <li>Mikrotik RouterOS</li>
-              <li>HP Aruba</li>
-              <li>Wireshark</li>
-            </ul>
-          </article>
-          <article class="card port-card" style="--cable: var(--c-purple)">
-            <h3><span class="jack" aria-hidden="true"></span> Virtualisation et conteneurs</h3>
-            <ul class="chips">
-              <li>Proxmox VE (KVM)</li>
-              <li>Docker</li>
-            </ul>
-          </article>
-          <article class="card port-card" style="--cable: var(--c-red)">
-            <h3><span class="jack" aria-hidden="true"></span> Sécurité et supervision</h3>
-            <ul class="chips">
-              <li>fail2ban</li>
-              <li>Centralisation des logs SSH</li>
-              <li>Monitoring Proxmox</li>
-              <li>Alertes webhook et e-mail</li>
-            </ul>
-          </article>
-          <article class="card port-card" style="--cable: var(--c-green)">
-            <h3><span class="jack" aria-hidden="true"></span> Développement et outils</h3>
-            <ul class="chips">
-              <li>JavaScript, Node.js (Express, EJS)</li>
-              <li>PHP, Python, C#</li>
-              <li>HTML / CSS, Tailwind CSS</li>
-              <li>Flutter / Dart</li>
-              <li>SQLite, MySQL</li>
-              <li>Git, Figma, Canva</li>
-            </ul>
-          </article>
-          <article class="card port-card" style="--cable: var(--c-grey)">
-            <h3><span class="jack" aria-hidden="true"></span> Support et méthode</h3>
-            <ul class="chips">
-              <li>Support utilisateurs, sur site et à distance</li>
-              <li>Diagnostic et résolution d'incidents</li>
-              <li>Autonomie</li>
-              <li>Veille technologique</li>
-            </ul>
-          </article>
-        </div>
-      </section>
+    <section id="experiences" aria-labelledby="titre-experiences">
+      <h2 id="titre-experiences">Expériences</h2>
+      <article>
+        <h3>Alternant — Bernard Bonnefond</h3>
+        <p>Alternance · depuis <time datetime="2026-08">août 2026</time></p>
+        <ul>
+          <li>Script de mise à jour des postes déployé par GPO (PowerShell, PSUpdate)</li>
+          <li>Journalisation locale pour suivre l'état de chaque poste</li>
+          <li>Mise en place de GLPI et inventaire du parc informatique</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Stagiaire — MFR Marlhes</h3>
+        <p>Stage · <time datetime="2025-09">sept.</time> – <time datetime="2025-10">oct. 2025</time></p>
+        <ul>
+          <li>Système d'affichage dynamique multiplateforme</li>
+          <li>API sécurisée et clients Android et Windows</li>
+          <li>Support et accompagnement des utilisateurs</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Stagiaire — MFR Marlhes</h3>
+        <p>Stage · <time datetime="2025-06">juin</time> – <time datetime="2025-07">juil. 2025</time></p>
+        <ul>
+          <li>Assistance technique aux utilisateurs</li>
+          <li>Résolution d'incidents matériels et logiciels</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Stagiaire — MFR Marlhes</h3>
+        <p>Stage · <time datetime="2024-11">nov.</time> – <time datetime="2024-12">déc. 2024</time></p>
+        <ul>
+          <li>Installation et configuration d'un switch Cisco</li>
+          <li>Création et administration de VM Debian</li>
+          <li>Support utilisateur</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Stagiaire — SIMMAV, IUT de Saint-Étienne</h3>
+        <p>Stage · <time datetime="2023-11">nov.</time> – <time datetime="2023-12">déc. 2023</time></p>
+        <ul>
+          <li>Surveillance réseau</li>
+          <li>Déploiement de logiciels sur les postes clients</li>
+          <li>Support utilisateur</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Stagiaire — SIMMAV, IUT de Saint-Étienne</h3>
+        <p>Stage · <time datetime="2023-04">avr.</time> – <time datetime="2023-06">juin 2023</time></p>
+        <ul>
+          <li>Comptes et permissions Active Directory</li>
+          <li>Déploiement de postes de travail</li>
+          <li>Projets web et maquettes Figma</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Support informatique — YorkHost</h3>
+        <p>Bénévolat, à distance · <time datetime="2023-03">mars</time> – <time datetime="2023-11">nov. 2023</time></p>
+        <ul>
+          <li>Assistance aux utilisateurs de services d'hébergement web</li>
+        </ul>
+      </article>
+    </section>
 
-      <section id="experiences" class="block" aria-labelledby="titre-experiences" data-log="traceroute : un paquet traverse le parcours, saut par saut">
-        <header class="block-head">
-          <p class="block-port"><span class="led" aria-hidden="true"></span> Gi0/2 · lien montant</p>
-          <h2 id="titre-experiences">Expériences</h2>
-          <p class="block-intro mono" aria-hidden="true">$ traceroute parcours-olivier</p>
-        </header>
-        <ol class="trace">
-          <li class="hop">
-            <p class="hop-meta"><span class="hop-num" aria-hidden="true">1</span> <span class="tag tag-ok">Alternance</span> Depuis <time datetime="2026-08">août 2026</time></p>
-            <h3>Alternant — Bernard Bonnefond</h3>
-            <ul class="dash-list">
-              <li>Script de mise à jour des postes déployé par GPO (PowerShell, PSUpdate)</li>
-              <li>Journalisation locale pour suivre l'état de chaque poste</li>
-              <li>Mise en place de GLPI et inventaire du parc informatique</li>
-            </ul>
-          </li>
-          <li class="hop">
-            <p class="hop-meta"><span class="hop-num" aria-hidden="true">2</span> <span class="tag">Stage</span> <time datetime="2025-09">Sept.</time> – <time datetime="2025-10">oct. 2025</time></p>
-            <h3>Stagiaire — MFR Marlhes</h3>
-            <ul class="dash-list">
-              <li>Système d'affichage dynamique multiplateforme</li>
-              <li>API sécurisée et clients Android et Windows</li>
-              <li>Support et accompagnement des utilisateurs</li>
-            </ul>
-          </li>
-          <li class="hop">
-            <p class="hop-meta"><span class="hop-num" aria-hidden="true">3</span> <span class="tag">Stage</span> <time datetime="2025-06">Juin</time> – <time datetime="2025-07">juil. 2025</time></p>
-            <h3>Stagiaire — MFR Marlhes</h3>
-            <ul class="dash-list">
-              <li>Assistance technique aux utilisateurs</li>
-              <li>Résolution d'incidents matériels et logiciels</li>
-            </ul>
-          </li>
-          <li class="hop">
-            <p class="hop-meta"><span class="hop-num" aria-hidden="true">4</span> <span class="tag">Stage</span> <time datetime="2024-11">Nov.</time> – <time datetime="2024-12">déc. 2024</time></p>
-            <h3>Stagiaire — MFR Marlhes</h3>
-            <ul class="dash-list">
-              <li>Installation et configuration d'un switch Cisco</li>
-              <li>Création et administration de VM Debian</li>
-              <li>Support utilisateur</li>
-            </ul>
-          </li>
-          <li class="hop">
-            <p class="hop-meta"><span class="hop-num" aria-hidden="true">5</span> <span class="tag">Stage</span> <time datetime="2023-11">Nov.</time> – <time datetime="2023-12">déc. 2023</time></p>
-            <h3>Stagiaire — SIMMAV, IUT de Saint-Étienne</h3>
-            <ul class="dash-list">
-              <li>Surveillance réseau</li>
-              <li>Déploiement de logiciels sur les postes clients</li>
-              <li>Support utilisateur</li>
-            </ul>
-          </li>
-          <li class="hop">
-            <p class="hop-meta"><span class="hop-num" aria-hidden="true">6</span> <span class="tag">Stage</span> <time datetime="2023-04">Avr.</time> – <time datetime="2023-06">juin 2023</time></p>
-            <h3>Stagiaire — SIMMAV, IUT de Saint-Étienne</h3>
-            <ul class="dash-list">
-              <li>Comptes et permissions Active Directory</li>
-              <li>Déploiement de postes de travail</li>
-              <li>Projets web et maquettes Figma</li>
-            </ul>
-          </li>
-          <li class="hop">
-            <p class="hop-meta"><span class="hop-num" aria-hidden="true">7</span> <span class="tag">Bénévolat</span> <time datetime="2023-03">Mars</time> – <time datetime="2023-11">nov. 2023</time>, à distance</p>
-            <h3>Support informatique — YorkHost</h3>
-            <ul class="dash-list">
-              <li>Assistance aux utilisateurs de services d'hébergement web</li>
-            </ul>
-          </li>
-        </ol>
-      </section>
+    <section id="projets" aria-labelledby="titre-projets">
+      <h2 id="titre-projets">Projets</h2>
+      <h3>Infrastructure et administration</h3>
+      <dl>
+        <dt><strong>Monitoring Proxmox</strong></dt>
+        <dd>Contrôle hebdomadaire des VM et conteneurs, redémarrage automatique, alertes par webhook et e-mail. <em>Bash · cron</em></dd>
+        <dt><strong>Logs SSH et fail2ban</strong></dt>
+        <dd>Connexions et bannissements centralisés et archivés, alertes en temps réel. <em>Bash · webhook</em></dd>
+        <dt><strong>Serveur mail</strong></dt>
+        <dd>poste.io sous Docker, enregistrements DNS MX, SPF, DKIM et TLS. <em>Docker · DNS</em></dd>
+        <dt><strong>Serveur Proxmox</strong></dt>
+        <dd>Nœud dédié à l'hébergement, supervisé. <em>Proxmox VE</em></dd>
+        <dt><strong>Configuration réseau</strong></dt>
+        <dd>Routage, VLAN, pare-feu et VPN sur Mikrotik et HP Aruba. <em>RouterOS · Aruba</em></dd>
+        <dt><strong>Nextcloud et NAS</strong></dt>
+        <dd>Nextcloud auto-hébergé stocké sur un NAS OpenMediaVault (partages SMB/NFS, RAID). <em>Apache · PHP · OpenMediaVault</em></dd>
+      </dl>
+      <h3>Développement</h3>
+      <dl>
+        <dt><strong>Budgie</strong></dt>
+        <dd>Application Android de budget personnel, 100 % locale. <em>Flutter · Dart · SQLite</em></dd>
+        <dt><strong>Portfolio v4</strong></dt>
+        <dd><a href="https://www.olivier-dutoit.fr" target="_blank" rel="noopener noreferrer">Voir mon portfolio olivier-dutoit.fr (nouvel onglet)</a>. <em>Node.js · Express · EJS</em></dd>
+        <dt><strong>API REST pour un serveur de jeu</strong></dt>
+        <dd>Gestion des données joueurs d'un serveur Garry's Mod. <em>Node.js · Express · MySQL</em></dd>
+        <dt><strong>Sites vitrines</strong></dt>
+        <dd>solve-scp (serveur SCP RP) et solve-city.fr (serveur GTA RP). <em>HTML · CSS</em></dd>
+      </dl>
+    </section>
 
-      <section id="projets" class="block" aria-labelledby="titre-projets" data-log="srv-01 à srv-10 et nas-01 : liens montants branchés, disques actifs">
-        <header class="block-head">
-          <p class="block-port"><span class="led" aria-hidden="true"></span> Gi0/3 · serveurs</p>
-          <h2 id="titre-projets">Projets</h2>
-          <p class="block-intro">Chaque projet est un serveur de la baie : ouvrez-le pour voir ce qu'il fait.</p>
-        </header>
-        <h3 class="group-title">Infrastructure et administration</h3>
-        <div class="servers">
-          <details class="server" open>
-            <summary><span class="srv-id mono" aria-hidden="true">srv-01</span> <span class="srv-name">Monitoring Proxmox</span></summary>
-            <div class="srv-body">
-              <p>Contrôle hebdomadaire des VM et conteneurs, redémarrage automatique, alertes par webhook et e-mail.</p>
-              <p class="stack">Bash · cron</p>
-            </div>
-          </details>
-          <details class="server" open>
-            <summary><span class="srv-id mono" aria-hidden="true">srv-02</span> <span class="srv-name">Logs SSH et fail2ban</span></summary>
-            <div class="srv-body">
-              <p>Connexions et bannissements centralisés et archivés, alertes en temps réel.</p>
-              <p class="stack">Bash · webhook</p>
-            </div>
-          </details>
-          <details class="server" open>
-            <summary><span class="srv-id mono" aria-hidden="true">srv-03</span> <span class="srv-name">Serveur mail</span></summary>
-            <div class="srv-body">
-              <p>poste.io sous Docker, enregistrements DNS MX, SPF, DKIM et TLS.</p>
-              <p class="stack">Docker · DNS</p>
-            </div>
-          </details>
-          <details class="server" open>
-            <summary><span class="srv-id mono" aria-hidden="true">srv-04</span> <span class="srv-name">Serveur Proxmox</span></summary>
-            <div class="srv-body">
-              <p>Nœud dédié à l'hébergement, supervisé.</p>
-              <p class="stack">Proxmox VE</p>
-            </div>
-          </details>
-          <details class="server" open>
-            <summary><span class="srv-id mono" aria-hidden="true">srv-05</span> <span class="srv-name">Configuration réseau</span></summary>
-            <div class="srv-body">
-              <p>Routage, VLAN, pare-feu et VPN sur Mikrotik et HP Aruba.</p>
-              <p class="stack">RouterOS · Aruba</p>
-            </div>
-          </details>
-          <details class="server" open>
-            <summary><span class="srv-id mono" aria-hidden="true">srv-06</span> <span class="srv-name">Nextcloud et NAS</span></summary>
-            <div class="srv-body">
-              <p>Nextcloud auto-hébergé stocké sur un NAS OpenMediaVault (partages SMB/NFS, RAID).</p>
-              <p class="stack">Apache · PHP · OpenMediaVault</p>
-            </div>
-          </details>
-        </div>
-        <h3 class="group-title">Développement</h3>
-        <div class="servers">
-          <details class="server" open>
-            <summary><span class="srv-id mono" aria-hidden="true">srv-07</span> <span class="srv-name">Budgie</span></summary>
-            <div class="srv-body">
-              <p>Application Android de budget personnel, 100 % locale.</p>
-              <p class="stack">Flutter · Dart · SQLite</p>
-            </div>
-          </details>
-          <details class="server" open>
-            <summary><span class="srv-id mono" aria-hidden="true">srv-08</span> <span class="srv-name">Portfolio v4</span></summary>
-            <div class="srv-body">
-              <p><a href="https://www.olivier-dutoit.fr" target="_blank" rel="noopener noreferrer">Voir mon portfolio olivier-dutoit.fr<span class="vh"> (nouvel onglet)</span></a></p>
-              <p class="stack">Node.js · Express · EJS</p>
-            </div>
-          </details>
-          <details class="server" open>
-            <summary><span class="srv-id mono" aria-hidden="true">srv-09</span> <span class="srv-name">API REST pour un serveur de jeu</span></summary>
-            <div class="srv-body">
-              <p>Gestion des données joueurs d'un serveur Garry's Mod.</p>
-              <p class="stack">Node.js · Express · MySQL</p>
-            </div>
-          </details>
-          <details class="server" open>
-            <summary><span class="srv-id mono" aria-hidden="true">srv-10</span> <span class="srv-name">Sites vitrines</span></summary>
-            <div class="srv-body">
-              <p>solve-scp (serveur SCP RP) et solve-city.fr (serveur GTA RP).</p>
-              <p class="stack">HTML · CSS</p>
-            </div>
-          </details>
-        </div>
-      </section>
+    <section id="formation" aria-labelledby="titre-formation">
+      <h2 id="titre-formation">Formation</h2>
+      <article>
+        <h3>BTS SIO option SISR</h3>
+        <p>CFAI Loire Drôme Ardèche, en alternance · <time datetime="2026">2026</time> – <time datetime="2028">2028</time>, 1<sup>re</sup> année (en cours)</p>
+      </article>
+      <article>
+        <h3>Bac Pro CIEL — mention Très Bien</h3>
+        <p>Lycée professionnel Marc Seguin, Annonay · <time datetime="2023">2023</time> – <time datetime="2026">2026</time></p>
+      </article>
+      <article>
+        <h3>Diplôme national du brevet — mention Très Bien</h3>
+        <p>Série professionnelle · <time datetime="2023">2023</time></p>
+      </article>
+      <article>
+        <h3>Habilitation électrique BR et certification PIX</h3>
+        <p>HABILEC BR · PIX</p>
+      </article>
+    </section>
 
-      <section id="formation" class="block" aria-labelledby="titre-formation" data-log="ups-01 : en ligne, batterie chargée, la baie démarre">
-        <header class="block-head">
-          <p class="block-port"><span class="led" aria-hidden="true"></span> Gi0/4 · alimentation</p>
-          <h2 id="titre-formation">Formation</h2>
-          <p class="block-intro">Ce qui alimente tout le reste, dans l'ordre de démarrage.</p>
-        </header>
-        <ol class="bootlog">
-          <li>
-            <p class="boot-state" aria-hidden="true">[  EN COURS  ]</p>
-            <h3>BTS SIO option SISR</h3>
-            <p>CFAI Loire Drôme Ardèche, en alternance · <time datetime="2026">2026</time> – <time datetime="2028">2028</time>, 1<sup>re</sup> année</p>
-          </li>
-          <li>
-            <p class="boot-state is-ok" aria-hidden="true">[  OK  ]</p>
-            <h3>Bac Pro CIEL — mention Très Bien</h3>
-            <p>Lycée professionnel Marc Seguin, Annonay · <time datetime="2023">2023</time> – <time datetime="2026">2026</time></p>
-          </li>
-          <li>
-            <p class="boot-state is-ok" aria-hidden="true">[  OK  ]</p>
-            <h3>Diplôme national du brevet — mention Très Bien</h3>
-            <p>Série professionnelle · <time datetime="2023">2023</time></p>
-          </li>
-          <li>
-            <p class="boot-state is-ok" aria-hidden="true">[  OK  ]</p>
-            <h3>Habilitation électrique BR et certification PIX</h3>
-            <p>HABILEC BR · PIX</p>
-          </li>
-        </ol>
-      </section>
+    <section id="profil" aria-labelledby="titre-profil">
+      <h2 id="titre-profil">Profil</h2>
+      <h3>Langues</h3>
+      <ul>
+        <li>Français</li>
+        <li>Anglais : niveau B2</li>
+      </ul>
+      <h3>Atouts</h3>
+      <ul>
+        <li>Méticuleux</li>
+        <li>Organisé</li>
+        <li>Esprit d'équipe</li>
+        <li>Ponctuel</li>
+      </ul>
+      <h3>Centres d'intérêt</h3>
+      <ul>
+        <li>Homelab et auto-hébergement</li>
+        <li>Serveurs de jeu</li>
+        <li>Veille techno</li>
+        <li>Musique</li>
+        <li>Jeu de rôle</li>
+        <li>VTT</li>
+        <li>Jeux vidéo</li>
+      </ul>
+    </section>
 
-      <section id="profil" class="block" aria-labelledby="titre-profil" data-log="kvm-01 : console sortie, services du profil en ligne">
-        <header class="block-head">
-          <p class="block-port"><span class="led" aria-hidden="true"></span> Gi0/5 · console</p>
-          <h2 id="titre-profil">Profil</h2>
-        </header>
-        <div class="status-grid">
-          <article class="card status-card">
-            <h3><span class="mono status-cmd" aria-hidden="true">langues</span> Langues</h3>
-            <ul class="svc-list">
-              <li>Français</li>
-              <li>Anglais : niveau B2</li>
-            </ul>
-          </article>
-          <article class="card status-card">
-            <h3><span class="mono status-cmd" aria-hidden="true">atouts</span> Atouts</h3>
-            <ul class="svc-list">
-              <li>Méticuleux</li>
-              <li>Organisé</li>
-              <li>Esprit d'équipe</li>
-              <li>Ponctuel</li>
-            </ul>
-          </article>
-          <article class="card status-card">
-            <h3><span class="mono status-cmd" aria-hidden="true">loisirs</span> Centres d'intérêt</h3>
-            <ul class="svc-list">
-              <li>Homelab et auto-hébergement</li>
-              <li>Serveurs de jeu</li>
-              <li>Veille techno</li>
-              <li>Musique</li>
-              <li>Jeu de rôle</li>
-              <li>VTT</li>
-              <li>Jeux vidéo</li>
-            </ul>
-          </article>
-        </div>
-      </section>
-
-      <section id="contact" class="block" aria-labelledby="titre-contact" data-log="WAN : fibre branchée, le paquet sort vers Internet">
-        <header class="block-head">
-          <p class="block-port"><span class="led" aria-hidden="true"></span> WAN · lien vers Internet</p>
-          <h2 id="titre-contact">Me contacter</h2>
-        </header>
-        <div class="terminal">
-          <p class="term-bar" aria-hidden="true"><span></span><span></span><span></span> contact — ssh</p>
-          <div class="term-body">
-            <p class="mono term-line" aria-hidden="true">$ ssh contact@olivier-dutoit</p>
-            <p class="term-text">La baie est câblée. Pour me proposer la suite (alternance, projet, échange technique), le plus simple est de passer par GitHub.</p>
-            <p class="hero-actions">
-              <a class="btn btn-primary" href="https://github.com/Teksya" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#i-branch"/></svg> Voir mon profil GitHub<span class="vh"> (nouvel onglet)</span></a>
-              <a class="btn" href="https://www.linkedin.com/in/olivier-dutoit" target="_blank" rel="noopener noreferrer">Voir mon profil LinkedIn<span class="vh"> (nouvel onglet)</span></a>
-              <a class="btn" href="https://www.olivier-dutoit.fr" target="_blank" rel="noopener noreferrer">Voir mon portfolio<span class="vh"> (nouvel onglet)</span></a>
-            </p>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- the rack: drawn by js/app.js and js/rack3d.js (WebGL), pure decoration -->
-    <div class="rack-col" aria-hidden="true">
-      <div class="rack-scene"></div>
-      <p class="rack-log mono"><span class="rack-log-text">boot : baie 42U sous tension</span></p>
-    </div>
+    <section id="contact" aria-labelledby="titre-contact">
+      <h2 id="titre-contact">Me contacter</h2>
+      <p>Pour me proposer une alternance, un projet ou un échange technique, le plus simple est de passer par GitHub.</p>
+      <ul>
+        <li><a href="https://github.com/Teksya" target="_blank" rel="noopener noreferrer">Voir mon profil GitHub (nouvel onglet)</a></li>
+        <li><a href="https://www.linkedin.com/in/olivier-dutoit" target="_blank" rel="noopener noreferrer">Voir mon profil LinkedIn (nouvel onglet)</a></li>
+        <li><a href="https://www.olivier-dutoit.fr" target="_blank" rel="noopener noreferrer">Voir mon portfolio (nouvel onglet)</a></li>
+      </ul>
+    </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <p class="footer-name">Olivier Dutoit · alternant BTS SIO SISR · Saint-Étienne</p>
-      <ul class="footer-links">
-        <li><a href="https://github.com/Teksya" target="_blank" rel="noopener noreferrer">Profil GitHub<span class="vh"> (nouvel onglet)</span></a></li>
-        <li><a href="https://www.linkedin.com/in/olivier-dutoit" target="_blank" rel="noopener noreferrer">Profil LinkedIn<span class="vh"> (nouvel onglet)</span></a></li>
-        <li><a href="https://www.olivier-dutoit.fr" target="_blank" rel="noopener noreferrer">Portfolio<span class="vh"> (nouvel onglet)</span></a></li>
-        <li><a href="cv-olivier-dutoit.pdf" type="application/pdf" download>CV en PDF</a></li>
-      </ul>
-      <p class="footer-meta">© <time datetime="2026">2026</time> · HTML, CSS et JavaScript statiques, sans dépendance externe. <a href="#accueil">Retour en haut</a></p>
-    </div>
+  <footer>
+    <p>Olivier Dutoit · alternant BTS SIO SISR · Saint-Étienne</p>
+    <p>© <time datetime="2026">2026</time> · Page en HTML seul, sans CSS ni JavaScript. <a href="#contenu">Retour en haut</a></p>
   </footer>
 </body>
 </html>
